@@ -2,7 +2,7 @@
 // Network-First para shell/datos (siempre al día tras git push)
 // Cache-First con fallback seguro para fotos/PDFs offline en garaje o taller.
 
-const CACHE_NAME = "audi-a4-carlog-v3";
+const CACHE_NAME = "audi-a4-carlog-v4";
 const CORE_ASSETS = [
   "./",
   "./index.html",
