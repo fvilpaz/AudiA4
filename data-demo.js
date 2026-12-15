@@ -254,15 +254,11 @@ window.AUDI_DATA = {
       "Se cobraron 5 L de anticongelante (13,41 € + IVA) pese a haberse confirmado por WhatsApp el 09/12 usar la garrafa Krafft G12++ del maletero.",
       "La pieza vieja entregada SÍ presentaba degradación real en el asiento de culata, costra rosa y restos de pasta/silicona de una chapuza anterior."
     ],
-    "images": [
-      "img/reparacion/2026-12-15_factura_inyecar_cabecera.jpg",
-      "img/reparacion/2026-12-15_factura_inyecar_desglose.jpg",
-      "img/reparacion/2026-12-15_factura_inyecar_totales.jpg"
-    ]
+    "images": []
   },
   "documents": [
     {
-      "id": "doc-factura-inyecar-2026",
+      "id": "doc-factura-taller-2026",
       "type": "Factura",
       "date": "2026-12-15",
       "km": 224766,
@@ -286,7 +282,7 @@ window.AUDI_DATA = {
       "files": []
     },
     {
-      "id": "doc-presupuesto-inyecar-2026",
+      "id": "doc-presupuesto-taller-2026",
       "type": "Factura",
       "date": "2026-12-09",
       "km": 224766,
@@ -298,7 +294,7 @@ window.AUDI_DATA = {
       "files": []
     },
     {
-      "id": "doc-inspeccion-inyecar-2026",
+      "id": "doc-inspeccion-taller-2026",
       "type": "Inspección",
       "date": "2026-12-09",
       "km": 224766,
@@ -337,8 +333,7 @@ window.AUDI_DATA = {
       "defects": [
         "Leve (4.1.10): Orientación del haz luminoso luz de cruce derecha."
       ],
-      "takeaway": "Dato clave: hace solo ~16.000 km el catalizador y las sondas lambda dieron emisiones impecables. Refuerza la hipótesis del mecánico de revisar primero el fallo eléctrico/sonda antes de cambiar el catalizador.",
-      "image": "img/itv/2026-02-25_itv_mijas_favorable.jpg"
+      "takeaway": "Dato clave: hace solo ~16.000 km el catalizador y las sondas lambda dieron emisiones impecables. Refuerza la hipótesis del mecánico de revisar primero el fallo eléctrico/sonda antes de cambiar el catalizador."
     }
   ],
   "diagnosticProtocol": [
@@ -464,9 +459,7 @@ window.AUDI_DATA = {
         "Emisiones OK",
         "Verificado"
       ],
-      "images": [
-        "img/itv/2026-02-25_itv_mijas_favorable.jpg"
-      ]
+      "images": []
     },
     {
       "id": "tl-02",
@@ -502,14 +495,7 @@ window.AUDI_DATA = {
         "223.189 km",
         "el mecánico"
       ],
-      "images": [
-        "img/coche/2026-11-03_coche_05.jpg",
-        "img/coche/2026-11-03_cuadro_testigo_inicial.jpg",
-        "img/coche/2026-11-03_coche_01.jpg",
-        "img/coche/2026-11-03_interior_clima_econ.jpg",
-        "img/coche/2026-11-03_coche_02.jpg",
-        "img/coche/2026-11-03_coche_06.jpg"
-      ]
+      "images": []
     },
     {
       "id": "tl-04",
@@ -527,9 +513,7 @@ window.AUDI_DATA = {
         "Desagüe batería",
         "Cita Taller Oficial Demo"
       ],
-      "images": [
-        "img/coche/2026-11-23_garrafa_anticongelante_g12.jpg"
-      ]
+      "images": []
     },
     {
       "id": "tl-05",
@@ -565,12 +549,7 @@ window.AUDI_DATA = {
         "06B121132H",
         "06B103469AQ"
       ],
-      "images": [
-        "img/diagnosis/2026-12-09_inyecar_inspeccion_01.jpg",
-        "img/diagnosis/2026-12-09_inyecar_inspeccion_02.jpg",
-        "img/diagnosis/2026-12-09_inyecar_inspeccion_03.jpg",
-        "img/diagnosis/2026-12-09_inyecar_inspeccion_04.jpg"
-      ]
+      "images": []
     },
     {
       "id": "tl-07",
@@ -589,11 +568,7 @@ window.AUDI_DATA = {
         "16804:007",
         "el mecánico"
       ],
-      "images": [
-        "img/diagnosis/2026-12-10_autel_diagnosis_01.jpg",
-        "img/diagnosis/2026-12-10_autel_diagnosis_02.jpg",
-        "img/diagnosis/2026-12-10_autel_diagnosis_03.jpg"
-      ]
+      "images": []
     },
     {
       "id": "tl-08",
@@ -612,14 +587,7 @@ window.AUDI_DATA = {
         "Brida vieja",
         "Garantía"
       ],
-      "images": [
-        "img/reparacion/2026-12-15_factura_inyecar_cabecera.jpg",
-        "img/reparacion/2026-12-15_factura_inyecar_desglose.jpg",
-        "img/reparacion/2026-12-15_factura_inyecar_totales.jpg",
-        "img/reparacion/2026-12-15_brida_vieja_asiento_culata.jpg",
-        "img/reparacion/2026-12-15_brida_vieja_silicona_junta.jpg",
-        "img/reparacion/2026-12-15_sensor_verde_g62_residuos.jpg"
-      ]
+      "images": []
     },
     {
       "id": "tl-09",
@@ -638,11 +606,7 @@ window.AUDI_DATA = {
         "Llave",
         "Check Engine"
       ],
-      "images": [
-        "img/pendientes/2026-12-15_cuadro_arranque_50c.jpg",
-        "img/pendientes/2026-12-15_cuadro_ralenti_224784km.jpg",
-        "img/pendientes/2026-12-15_bombin_maletero.jpg"
-      ]
+      "images": []
     },
     {
       "id": "tl-10",
@@ -660,9 +624,7 @@ window.AUDI_DATA = {
         "Paragolpes",
         "Estética"
       ],
-      "images": [
-        "img/pendientes/2026-12-15_rejilla_frontal_rota.jpg"
-      ]
+      "images": []
     }
   ],
   "maintenancePlan": [
