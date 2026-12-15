@@ -1,0 +1,10 @@
+# Protección de privacidad: no subir chats crudos de WhatsApp a GitHub
+*.zip
+whatsapp_raw/
+*_chat.txt
+*_chat.md
+
+# Archivos temporales del sistema
+.DS_Store
+Thumbs.db
+desktop.ini

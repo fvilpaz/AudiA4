@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0e11">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Audi A4 B7 (2927 DKR) — Dashboard y Mantenimiento</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- BARRA SUPERIOR -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="13" y2="17"/></svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title">Expediente Técnico · CarLog</div>
+          <div class="brand-sub">Historial, diagnosis, ITV y mantenimiento</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="btn btn-primary" id="btnOpenNewEntry">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          <span>Nueva entrada</span>
+        </button>
+        <button class="btn" id="btnExportData" title="Descargar data.js actualizado para GitHub">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Exportar</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="nav-wrap">
+      <nav class="nav-tabs" id="navTabs" role="tablist">
+        <button class="tab-btn active" data-tab="resumen">
+          <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          <span>Dashboard</span>
+        </button>
+        <button class="tab-btn" data-tab="historial">
+          <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+          <span>Historial</span>
+          <span class="tab-count" id="countTimeline">0</span>
+        </button>
+        <button class="tab-btn" data-tab="diagnosis">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span>Documentación y Diagnosis</span>
+          <span class="tab-count" id="countDocs">0</span>
+        </button>
+        <button class="tab-btn" data-tab="mantenimiento">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+          <span>Mantenimiento</span>
+        </button>
+        <button class="tab-btn" data-tab="talleres">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span>Talleres</span>
+          <span class="tab-count" id="countWorkshops">0</span>
+        </button>
+        <button class="tab-btn" data-tab="galeria">
+          <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          <span>Galería</span>
+          <span class="tab-count" id="countGallery">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ================= TAB 1: DASHBOARD ================= -->
+    <section class="tab-panel active" id="tab-resumen">
+      <div class="hero">
+        <div class="hero-emblem">
+          <svg class="audi-emblem-svg" viewBox="0 0 220 72" aria-label="Audi">
+            <circle cx="42" cy="36" r="24" />
+            <circle cx="87" cy="36" r="24" />
+            <circle cx="132" cy="36" r="24" />
+            <circle cx="177" cy="36" r="24" />
+          </svg>
+          <div class="hero-plate">
+            <span class="hero-plate-eu">E</span>
+            <span class="hero-plate-num" id="heroPlate">2927 DKR</span>
+          </div>
+          <div class="hero-emblem-meta">
+            <span class="mono" id="heroVin">WAUZZZ8E95A431078</span>
+            <span class="hero-emblem-km mono" id="heroKm">224.784 km</span>
+          </div>
+        </div>
+        <div class="hero-body">
+          <div class="hero-header">
+            <div>
+              <h1 class="hero-title" id="vehName">Audi A4 B7 Sedán (8EC)</h1>
+              <p class="hero-subtitle" id="vehSub">1.6 Gasolina (Motor ALZ) · 75 kW / 102 CV · Año 2005</p>
+            </div>
+            <span class="badge badge-warn">Check Engine activo · Pre-ITV</span>
+          </div>
+
+          <div class="spec-grid" id="specGrid"></div>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="kpiGrid"></div>
+
+      <div class="section-head">
+        <h2>
+          <svg class="ico ico-accent" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          Estado por Sistemas
+        </h2>
+        <span class="section-sub">Hechos verificados frente a pendientes</span>
+      </div>
+      <div class="grid-3" id="systemsGrid"></div>
+
+      <div class="section-head">
+        <h2>
+          <svg class="ico ico-accent" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          Plan de Acción Inmediato
+        </h2>
+        <span class="section-sub">Marca las tareas a medida que las completes</span>
+      </div>
+      <div class="action-list" id="actionPlanList"></div>
+    </section>
+
+    <!-- ================= TAB 2: HISTORIAL ================= -->
+    <section class="tab-panel" id="tab-historial">
+      <div class="section-head" style="margin-top:0;">
+        <h2>
+          <svg class="ico ico-accent" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+          Línea Temporal Completa
+        </h2>
+        <span class="section-sub">Separación entre hechos verificados y teorías sin comprobar</span>
+      </div>
+
+      <div class="filter-bar">
+        <div class="filter-pills" id="timelineFilters"></div>
+        <input type="search" class="search-input" id="timelineSearch" placeholder="Buscar por pieza, código, taller...">
+      </div>
+
+      <div class="timeline" id="timelineList"></div>
+    </section>
+
+    <!-- ================= TAB 3: DOCUMENTACIÓN Y DIAGNOSIS ================= -->
+    <section class="tab-panel" id="tab-diagnosis">
+      <div class="section-head" style="margin-top:0;">
+        <h2>
+          <svg class="ico ico-accent" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          Archivo de Documentación
+        </h2>
+        <button class="btn btn-primary btn-sm" id="btnAddDocument">
+          <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          Añadir documento
+        </button>
+      </div>
+      <div class="filter-bar">
+        <div class="filter-pills" id="docFilters"></div>
+        <span class="section-sub">Facturas, ITVs, diagnosis y PDFs desplegables</span>
+      </div>
+      <div class="doc-list" id="docAccordionList"></div>
+
+      <div class="section-head">
+        <h2>
+          <svg class="ico ico-accent" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          Códigos de Diagnosis Autel (10/12/2026)
+        </h2>
+        <span class="section-sub">Contraste: Inyecar vs. Walter vs. ITV Feb 2026</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Código VAG / OBD</th>
+              <th>Estado</th>
+              <th>Componente</th>
+              <th>Lectura técnica e interpretación</th>
+            </tr>
+          </thead>
+          <tbody id="dtcTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="section-head">
+        <h2>
+          <svg class="ico ico-accent" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Referencias OEM y Recambios
+        </h2>
+        <span class="section-sub">Clic en cualquier referencia para copiar</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Referencia OEM</th>
+              <th>Pieza</th>
+              <th>Estado</th>
+              <th>Notas</th>
+            </tr>
+          </thead>
+          <tbody id="partsTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="grid-2" style="margin-top:1.5rem;">
+        <div class="card" id="invoiceAuditCard"></div>
+        <div class="card" id="itvCard"></div>
+      </div>
+
+      <div class="section-head">
+        <h2>
+          <svg class="ico ico-accent" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          Protocolo de Comprobaciones y Checklist Técnico
+        </h2>
+        <span class="section-sub">Guía rápida en frío y puntos clave para el próximo taller</span>
+      </div>
+      <div class="grid-2" id="protocolGrid"></div>
+    </section>
+
+    <!-- ================= TAB 4: MANTENIMIENTO Y LIBRO HISTÓRICO ================= -->
+    <section class="tab-panel" id="tab-mantenimiento">
+      <div class="km-bar">
+        <div>
+          <div style="font-weight:700;font-size:0.95rem;display:flex;align-items:center;gap:0.45rem;">
+            <svg class="ico ico-accent" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 12l4-4"/><circle cx="12" cy="12" r="2"/></svg>
+            Kilometraje Actual del Vehículo
+          </div>
+          <div style="font-size:0.8rem;color:var(--text-muted);margin-top:0.15rem;">Actualízalo para recalcular cuándo toca aceite, filtros, desagües o ITV.</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:0.5rem;">
+          <input type="number" id="inputCurrentKm" class="km-input" min="0" step="1">
+          <span style="color:var(--text-muted);font-weight:600;font-size:0.85rem;">km</span>
+          <button class="btn btn-primary" id="btnSaveKm">Actualizar</button>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <h2>
+          <svg class="ico ico-accent" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          Control de Mantenimiento Preventivo
+        </h2>
+        <span class="section-sub">Pulsa "Registrar hecho" para anotar un cambio de aceite o revisión</span>
+      </div>
+      <div class="grid-2" id="maintenancePlanGrid"></div>
+
+      <div class="section-head">
+        <h2>
+          <svg class="ico ico-accent" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          Mi Libro Histórico de Intervenciones
+        </h2>
+        <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+          <span class="badge badge-info" id="logTotalBadge">Total: 0 €</span>
+          <button class="btn btn-primary btn-sm" id="btnAddMaintenanceLog">
+            <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+            Registrar intervención
+          </button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Km</th>
+              <th>Tipo</th>
+              <th>Intervención / Concepto</th>
+              <th>Taller / Origen</th>
+              <th>Coste</th>
+            </tr>
+          </thead>
+          <tbody id="maintenanceLogBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ================= TAB 5: TALLERES ================= -->
+    <section class="tab-panel" id="tab-talleres">
+      <div class="section-head" style="margin-top:0;">
+        <h2>
+          <svg class="ico ico-accent" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          Talleres Seleccionados (Málaga y Fuengirola)
+        </h2>
+        <span class="section-sub">Ordenados por confianza directa, reseñas reales y especialidad</span>
+      </div>
+      <div class="grid-2" id="workshopsGrid"></div>
+    </section>
+
+    <!-- ================= TAB 6: GALERÍA ================= -->
+    <section class="tab-panel" id="tab-galeria">
+      <div class="section-head" style="margin-top:0;">
+        <h2>
+          <svg class="ico ico-accent" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          Galería del Coche y Averías
+        </h2>
+        <button class="btn btn-primary btn-sm" id="btnAddPhoto">
+          <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          Añadir foto
+        </button>
+      </div>
+      <div class="gallery-mode-bar" id="galleryModeBar"></div>
+      <div class="filter-bar">
+        <div class="filter-pills" id="galleryFilters"></div>
+        <span class="section-sub" id="galleryCounter"></span>
+      </div>
+      <div class="gallery-grid" id="galleryGrid"></div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer__left">
+        <span class="footer__name">Fernando Vilas Paz · Full Stack Developer · Málaga</span>
+        <span>Expediente Técnico Audi A4 B7 &copy; 2026 · Control personal de mantenimiento y documentación.</span>
+      </div>
+      <div class="footer__links">
+        <a href="https://fvilpaz.github.io/cv/" target="_blank" rel="noopener">CV</a>
+        <a href="https://github.com/fvilpaz" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://linkedin.com/in/fernando-vilas-paz-1626901a9" target="_blank" rel="noopener">LinkedIn</a>
+        <a href="mailto:fvilpaz@gmail.com">fvilpaz@gmail.com</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- MODAL: NUEVA ENTRADA (HISTORIAL, DOCUMENTO O MANTENIMIENTO) -->
+  <div class="modal-backdrop" id="entryModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalTitle" style="display:flex;align-items:center;gap:0.45rem;">
+          <svg class="ico ico-accent" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          Nueva entrada
+        </h3>
+        <button class="btn btn-sm btn-ghost" id="btnCloseModal" aria-label="Cerrar">
+          <svg class="ico ico-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="entryForm">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="fMode">Tipo de registro</label>
+            <select id="fMode">
+              <option value="maintenance">Mantenimiento / Cambio aceite / Reparación</option>
+              <option value="document">Documento (Factura / ITV / Diagnosis / PDF)</option>
+              <option value="photo">Foto para la Galería del Coche</option>
+              <option value="timeline">Incidencia / Pendiente / Nota al Historial</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="fDate">Fecha</label>
+            <input type="date" id="fDate" required>
+          </div>
+          <div class="form-group">
+            <label for="fKm">Kilómetros</label>
+            <input type="number" id="fKm" placeholder="Ej. 225500" required>
+          </div>
+          <div class="form-group">
+            <label for="fCost">Coste (€)</label>
+            <input type="number" id="fCost" step="0.01" value="0" min="0">
+          </div>
+          <div class="form-group" id="fgCategory">
+            <label for="fCategory">Categoría</label>
+            <select id="fCategory">
+              <option value="Mecánica">Mecánica</option>
+              <option value="Urgente / ITV">Urgente / ITV</option>
+              <option value="Eléctrico / Cierres">Eléctrico / Cierres</option>
+              <option value="Estética / Carrocería">Estética / Carrocería</option>
+              <option value="ITV / Documentos">ITV / Documentos</option>
+              <option value="Teorías / Sin verificar">Teorías / Sin verificar</option>
+            </select>
+          </div>
+          <div class="form-group" id="fgMntPlan">
+            <label for="fMntPlan">Vincular a plan preventivo (opcional)</label>
+            <select id="fMntPlan">
+              <option value="">— Ninguno (solo registro) —</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label for="fTitle">Título / Concepto</label>
+            <input type="text" id="fTitle" placeholder="Ej. Cambio de aceite 5W-40 + filtro" required>
+          </div>
+          <div class="form-group full">
+            <label for="fSource">Taller / Fuente</label>
+            <input type="text" id="fSource" placeholder="Ej. Taller padre Antonio, Mecasur, Nando..." value="Nando">
+          </div>
+          <div class="form-group full">
+            <label for="fNotes">Notas, referencias OEM o detalles</label>
+            <textarea id="fNotes" placeholder="Detalles técnicos, factura, garantía, observaciones..."></textarea>
+          </div>
+          <div class="form-group full">
+            <label for="fImagePath">Ruta de foto o PDF en img/ o docs/ (opcional; varias separadas por coma)</label>
+            <input type="text" id="fImagePath" placeholder="Ej. docs/factura_2027.pdf, img/itv/itv_2027.jpg">
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:0.6rem;margin-top:1.15rem;">
+          <button type="button" class="btn btn-ghost" id="btnCancelModal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar entrada</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- LIGHTBOX DE FOTOS -->
+  <div class="modal-backdrop" id="lightboxModal">
+    <div class="lightbox-content">
+      <img id="lbImg" src="" alt="Vista ampliada">
+      <div class="lightbox-caption" id="lbCaption"></div>
+      <div class="lightbox-nav">
+        <button class="btn btn-sm" id="lbPrev">
+          <svg class="ico ico-sm" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+          Anterior
+        </button>
+        <span id="lbCounter" class="mono" style="font-size:0.8rem;color:var(--text-muted);"></span>
+        <button class="btn btn-sm" id="lbNext">
+          Siguiente
+          <svg class="ico ico-sm" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+        <button class="btn btn-sm btn-primary" id="lbClose">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estado, Diagnosis y Plan de Reparación — Audi A4 1.6 (2927DKR)</title>
+    <style>
+        :root {
+            --bg: #f4f6f9;
+            --card: #ffffff;
+            --primary: #1e293b;
+            --accent: #0f62fe;
+            --success: #15803d;
+            --success-bg: #dcfce7;
+            --warning: #b45309;
+            --warning-bg: #fef3c7;
+            --danger: #b91c1c;
+            --danger-bg: #fee2e2;
+            --info: #1e40af;
+            --info-bg: #dbeafe;
+            --text: #334155;
+            --muted: #64748b;
+            --border: #e2e8f0;
+        }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+            padding: 16px;
+        }
+        .container {
+            max-width: 820px;
+            margin: 0 auto;
+        }
+        header {
+            background: var(--primary);
+            color: #fff;
+            padding: 22px 24px;
+            border-radius: 14px;
+            margin-bottom: 18px;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+        }
+        header h1 {
+            font-size: 1.35rem;
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+        .meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px 18px;
+            font-size: 0.86rem;
+            color: #cbd5e1;
+        }
+        .card {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+            border: 1px solid var(--border);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+        }
+        h2 {
+            font-size: 1.1rem;
+            color: var(--primary);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        p {
+            margin-bottom: 10px;
+            font-size: 0.94rem;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 12px 0;
+            font-size: 0.9rem;
+        }
+        th, td {
+            text-align: left;
+            padding: 10px 8px;
+            border-bottom: 1px solid var(--border);
+            vertical-align: top;
+        }
+        th {
+            color: var(--muted);
+            font-weight: 600;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+        }
+        .num {
+            text-align: right;
+            white-space: nowrap;
+        }
+        .code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            background: #f1f5f9;
+            padding: 2px 6px;
+            border-radius: 5px;
+            font-size: 0.84rem;
+            color: #0f172a;
+            font-weight: 600;
+        }
+        .total-row td {
+            font-weight: 700;
+            color: var(--primary);
+            border-top: 2px solid var(--primary);
+            border-bottom: none;
+            font-size: 0.98rem;
+            padding-top: 12px;
+        }
+        .sub-total-row td {
+            font-weight: 600;
+            color: var(--success);
+            background: #f0fdf4;
+        }
+        .badge {
+            display: inline-block;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 0.76rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .badge-danger { background: var(--danger-bg); color: var(--danger); }
+        .badge-warning { background: var(--warning-bg); color: var(--warning); }
+        .badge-success { background: var(--success-bg); color: var(--success); }
+        .badge-info { background: var(--info-bg); color: var(--info); }
+        .item-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .item-list li {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px;
+        }
+        .item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+            flex-wrap: wrap;
+        }
+        .item-title {
+            font-weight: 700;
+            color: var(--primary);
+            font-size: 0.96rem;
+        }
+        .summary-box {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 10px;
+            padding: 16px;
+            margin-top: 10px;
+        }
+        .summary-box strong {
+            color: #1e3a8a;
+        }
+        .steps {
+            padding-left: 20px;
+            font-size: 0.93rem;
+        }
+        .steps li {
+            margin-bottom: 8px;
+        }
+        .note-small {
+            font-size: 0.85rem;
+            color: var(--muted);
+        }
+        footer {
+            text-align: center;
+            font-size: 0.82rem;
+            color: var(--muted);
+            margin-top: 20px;
+            padding-bottom: 12px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>Estado, Diagnosis y Presupuesto — Audi A4 1.6 (2005)</h1>
+        <div class="meta">
+            <span><strong>Matrícula:</strong> 2927DKR</span>
+            <span><strong>Motor:</strong> 1.6 Gasolina (ALZ · 102 CV)</span>
+            <span><strong>Bastidor:</strong> WAUZZZ8E95A431078</span>
+            <span><strong>Kilómetros:</strong> 224.766 km</span>
+            <span><strong>Taller:</strong> Inyecar Electronic (Bosch Car Service)</span>
+            <span><strong>Actualizado:</strong> 10/12/2026</span>
+        </div>
+    </header>
+
+    <div class="card">
+        <h2>
+            <span>1. Fase 1 Aprobada: Fuga de anticongelante</span>
+            <span class="badge badge-info">En curso en taller</span>
+        </h2>
+        <p>Reparación aprobada en Inyecar para dejar sellado el circuito de refrigeración trasero y circular sin riesgo de calentón:</p>
+        <table>
+            <thead>
+                <tr>
+                    <th>Concepto</th>
+                    <th>Ref. / Detalle</th>
+                    <th class="num">Importe (sin IVA)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Diagnosis / Reset de avería (Autel)</td>
+                    <td><span class="code">DIG</span> · 1 ud.</td>
+                    <td class="num">40,00 €</td>
+                </tr>
+                <tr>
+                    <td>Tapa / brida culata parte trasera con sensor</td>
+                    <td><span class="code">06B121132H</span> · 1 ud.</td>
+                    <td class="num">105,22 €</td>
+                </tr>
+                <tr>
+                    <td>Anticongelante rosa 30% (5 L)</td>
+                    <td><span class="code">ARO</span> · A descontar</td>
+                    <td class="num">13,41 €</td>
+                </tr>
+                <tr>
+                    <td>Mano de obra: Sustituir tapa de agua</td>
+                    <td>5,00 h × 46 €/h</td>
+                    <td class="num">230,00 €</td>
+                </tr>
+                <tr class="total-row">
+                    <td colspan="2">Presupuesto inicial (con IVA 21% incluido)</td>
+                    <td class="num">470,24 €</td>
+                </tr>
+                <tr class="sub-total-row">
+                    <td colspan="2">Total estimado descontando nuestra garrafa del maletero (-16,23 € IVA incl.)</td>
+                    <td class="num">~454,01 €</td>
+                </tr>
+            </tbody>
+        </table>
+        <p class="note-small">* Recordatorio: revisar también en el taller el empalme metálico delantero de refrigerante y limpiar los desagües de la caja de aguas bajo la batería.</p>
+    </div>
+
+    <div class="card">
+        <h2>
+            <span>2. Diagnosis Autel: Fallos Activos vs. Esporádicos</span>
+            <span class="badge badge-danger">4 Activos · 10 Esporádicos</span>
+        </h2>
+        <p>De los 14 códigos registrados en la centralita, <strong>10 son esporádicos/antiguos</strong> (se borran) y <strong>solo 4 son activos/permanentes</strong> (afectan a testigo motor e ITV):</p>
+        <table>
+            <thead>
+                <tr>
+                    <th>Módulo y Código</th>
+                    <th>Descripción del fallo</th>
+                    <th>Estado / Impacto ITV</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Motor (01)</strong><br><span class="code">17701:006</span> / <span class="code">P1293</span></td>
+                    <td>Termostato de refrigeración gestionado por mapa (cortocircuito a positivo)</td>
+                    <td><span class="badge badge-danger">Activo · Enciende Check Engine</span></td>
+                </tr>
+                <tr>
+                    <td><strong>Motor (01)</strong><br><span class="code">16804:007</span> / <span class="code">P0420</span></td>
+                    <td>Sistema del catalizador, banco 1: Efecto demasiado bajo</td>
+                    <td><span class="badge badge-danger">Activo · Impide pasar ITV/gases</span></td>
+                </tr>
+                <tr>
+                    <td><strong>Centralita (09)</strong><br><span class="code">02397:029</span></td>
+                    <td>Lámpara luz trasera derecha (cortocircuito a masa)</td>
+                    <td><span class="badge badge-warning">Activo · Revisar bombilla/piloto</span></td>
+                </tr>
+                <tr>
+                    <td><strong>Centralita (09)</strong><br><span class="code">01504:030</span></td>
+                    <td>Luz de matrícula (interrupción / cortocircuito a positivo)</td>
+                    <td><span class="badge badge-warning">Activo · Cambiar bombilla/plafón</span></td>
+                </tr>
+                <tr>
+                    <td><strong>Resto de módulos</strong><br><span class="code">10 códigos</span></td>
+                    <td>Sensores temp. agua (<span class="code">17698</span>, <span class="code">16501</span>), velocidad (<span class="code">16885</span>), freno (<span class="code">00526</span>), presión A/C (<span class="code">00819</span>), VIN airbag (<span class="code">01794</span>) y confort puerta (<span class="code">01031</span>, <span class="code">01331</span>, <span class="code">00913</span>, <span class="code">00912</span>)</td>
+                    <td><span class="badge badge-success">Pasivo / Esporádico</span></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card">
+        <h2>
+            <span>3. Fase 2 (Hasta febrero): Piezas a localizar con cuñado en Galicia</span>
+            <span class="badge badge-warning">Objetivo ITV</span>
+        </h2>
+        <ul class="item-list">
+            <li>
+                <div class="item-header">
+                    <span class="item-title">1. Catalizador (Motor 1.6 ALZ) + Sondas Lambda</span>
+                    <span class="badge badge-danger">Crítico ITV (P0420)</span>
+                </div>
+                <p style="margin-bottom:0;">Causa del fallo activo <span class="code">16804 / P0420</span>. Mejor montar <strong>catalizador nuevo compatible homologado</strong> (~170 € – 260 € a precio taller) antes que uno usado de 20 años. El taller recomienda no cambiar las sondas lambda hasta tener localizado y montado el catalizador.</p>
+            </li>
+            <li>
+                <div class="item-header">
+                    <span class="item-title">2. Termostato pilotado electrónico (Motor 1.6 ALZ)</span>
+                    <span class="badge badge-danger">Crítico Check Engine (P1293)</span>
+                </div>
+                <p style="margin-bottom:0;">Causa del fallo activo <span class="code">17701 / P1293</span>. Lleva resistencia eléctrica integrada; aunque se cambie el catalizador, si no se sustituye este termostato (o revisa su conector), el testigo amarillo de motor seguirá encendido. Pieza nueva económica (~35 € – 65 €).</p>
+            </li>
+            <li>
+                <div class="item-header">
+                    <span class="item-title">3. Tapa de balancines (<span class="code">06B103469AQ</span>) + Junta nueva</span>
+                    <span class="badge badge-warning">Fuga de aceite superior</span>
+                </div>
+                <p style="margin-bottom:0;">Buscar tapa de balancines de desguace por ref. <span class="code">06B103469AQ</span> (~35 € – 60 €) + juego de juntas nuevo (~15 € – 25 €). Revisar también en las fotos del motor el <strong>tapón ciego del árbol de levas</strong> (~10 €) y juntas de sensores Hall por donde rezuma aceite limpio.</p>
+            </li>
+            <li>
+                <div class="item-header">
+                    <span class="item-title">4. Luces matrícula y piloto trasero derecho + Pantalla cuadro (FIS)</span>
+                    <span class="badge badge-success">Bajo coste / Estético</span>
+                </div>
+                <p style="margin-bottom:0;">Poner bombillas halógenas estándar en matrícula y revisar piloto trasero derecho (~5 € – 15 €) para apagar los 2 fallos activos de luces antes de ITV. La pantalla central del cuadro con píxeles fundidos <strong>no afecta a la ITV</strong> y se deja sin tocar.</p>
+            </li>
+        </ul>
+    </div>
+
+    <div class="card">
+        <h2>4. Resumen económico global y hoja de ruta</h2>
+        <div class="summary-box">
+            <p style="margin-bottom:6px;"><strong>Presupuesto global estimado (Fase 1 + Fase 2 hasta febrero):</strong></p>
+            <p style="margin-bottom:0;"><strong>~900 € – 1.150 € en total</strong> (~454 € de la fuga de agua actual en Inyecar + ~250 €–380 € en piezas conseguidas por nuestro cuñado en Galicia + ~200 €–300 € de mano de obra de montaje e ITV), quedando por debajo del presupuesto inicial de 1.000 €–2.000 € para tener coche fiable.</p>
+        </div>
+        <ol class="steps" style="margin-top:14px;">
+            <li><strong>Ahora (diciembre):</strong> Recoger el coche de Inyecar con la fuga trasera de anticongelante reparada (~454 €) y confirmar en factura el descuento de nuestra garrafa.</li>
+            <li><strong>Diciembre – enero:</strong> Pasar fotos y listado a nuestro cuñado para reunir tapa de balancines (<span class="code">06B103469AQ</span>), junta nueva, termostato pilotado y catalizador homologado para motor <strong>1.6 ALZ</strong>.</li>
+            <li><strong>Antes de febrero (ITV):</strong> Montar el conjunto de escape, termostato y tapa/junta de balancines, cambiar bombillas de matrícula/piloto derecho, borrar fallos y pasar ITV con el testigo motor apagado.</li>
+        </ol>
+    </div>
+
+    <footer>
+        Informe actualizado con presupuesto Inyecar (09/12/2026), fotos de motor, referencias OEM y diagnosis Autel (10/12/2026)
+    </footer>
+</div>
+</body>
+</html>
