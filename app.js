@@ -973,4 +973,13 @@
   }
 
   renderAll();
+
+  // Registro seguro de Service Worker (solo en HTTPS / localhost, nunca en file://)
+  if ("serviceWorker" in navigator && window.location.protocol !== "file:") {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch((err) => {
+        console.warn("Service Worker no registrado:", err);
+      });
+    });
+  }
 })();
