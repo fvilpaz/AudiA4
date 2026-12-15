@@ -83,19 +83,64 @@
   }
 
   // ==========================================================================
-  // NAVEGACIÓN POR PESTAÑAS
+  // NAVEGACIÓN POR PESTAÑAS + SWIPE TÁCTIL (ESTILO APP NATIVA)
   // ==========================================================================
-  const tabButtons = document.querySelectorAll(".tab-btn");
-  const tabPanels = document.querySelectorAll(".tab-panel");
+  const tabButtons = Array.from(document.querySelectorAll(".tab-btn"));
+  const tabPanels = Array.from(document.querySelectorAll(".tab-panel"));
+  let currentTabIndex = 0;
 
-  tabButtons.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const target = btn.dataset.tab;
-      tabButtons.forEach((b) => b.classList.toggle("active", b === btn));
-      tabPanels.forEach((p) => p.classList.toggle("active", p.id === `tab-${target}`));
-      window.scrollTo({ top: 0, behavior: "smooth" });
+  function activateTab(index, swipeDir = null) {
+    if (index < 0 || index >= tabButtons.length) return;
+    currentTabIndex = index;
+    const btn = tabButtons[index];
+    const target = btn.dataset.tab;
+    tabButtons.forEach((b, i) => b.classList.toggle("active", i === index));
+    tabPanels.forEach((p) => {
+      p.classList.remove("swipe-left", "swipe-right");
+      const isMatch = p.id === `tab-${target}`;
+      p.classList.toggle("active", isMatch);
+      if (isMatch && swipeDir) {
+        p.classList.add(swipeDir === "next" ? "swipe-left" : "swipe-right");
+      }
     });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  tabButtons.forEach((btn, idx) => {
+    btn.addEventListener("click", () => activateTab(idx));
   });
+
+  // Swipe horizontal en móvil sobre el contenido principal
+  const mainEl = document.querySelector("main.container");
+  let touchStartX = 0;
+  let touchStartY = 0;
+  let touchIgnore = false;
+
+  if (mainEl) {
+    mainEl.addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 1) return;
+      // Ignorar si hay modal/lightbox abierto o si el gesto empieza en tabla/filtros con scroll horizontal
+      const anyModalOpen = document.querySelector(".modal-backdrop.open");
+      const inScrollable = e.target.closest(".table-wrap, .filter-pills, input, textarea, select");
+      touchIgnore = Boolean(anyModalOpen || inScrollable);
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+
+    mainEl.addEventListener("touchend", (e) => {
+      if (touchIgnore || e.changedTouches.length !== 1) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      // Umbral claro horizontal para no dispararse al hacer scroll vertical
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        if (dx < 0 && currentTabIndex < tabButtons.length - 1) {
+          activateTab(currentTabIndex + 1, "next");
+        } else if (dx > 0 && currentTabIndex > 0) {
+          activateTab(currentTabIndex - 1, "prev");
+        }
+      }
+    }, { passive: true });
+  }
 
   // ==========================================================================
   // LIGHTBOX DE IMÁGENES
@@ -138,6 +183,20 @@
   lbModal.addEventListener("click", (e) => {
     if (e.target === lbModal) closeLightbox();
   });
+
+  // Swipe táctil también dentro del lightbox de fotos
+  let lbTouchX = 0;
+  lbModal.addEventListener("touchstart", (e) => {
+    if (e.touches.length === 1) lbTouchX = e.touches[0].clientX;
+  }, { passive: true });
+  lbModal.addEventListener("touchend", (e) => {
+    if (e.changedTouches.length !== 1) return;
+    const dx = e.changedTouches[0].clientX - lbTouchX;
+    if (Math.abs(dx) > 50) {
+      if (dx < 0) document.getElementById("lbNext").click();
+      else document.getElementById("lbPrev").click();
+    }
+  }, { passive: true });
   document.addEventListener("keydown", (e) => {
     if (!lbModal.classList.contains("open")) return;
     if (e.key === "Escape") closeLightbox();

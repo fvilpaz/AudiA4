@@ -2,7 +2,7 @@
 // Estrategia Network-First para el shell/datos (siempre actualizado tras git push)
 // y Cache-First con actualización en caché para imágenes/PDFs offline en garaje o taller.
 
-const CACHE_NAME = "audi-a4-carlog-v1";
+const CACHE_NAME = "audi-a4-carlog-v2";
 const CORE_ASSETS = [
   "./",
   "./index.html",

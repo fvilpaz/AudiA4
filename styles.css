@@ -69,6 +69,10 @@ body {
   display: none;
 }
 
+.show-mobile {
+  display: inline;
+}
+
 /* Iconos SVG vectoriales minimalistas (estilo Lucide) */
 .ico {
   width: 16px;
@@ -226,39 +230,39 @@ a:hover {
 
 .nav-tabs {
   width: 100%;
-  padding: 0.28rem;
+  padding: 0.3rem;
   background: var(--bg-elevated);
   border: 1px solid var(--border);
-  border-radius: 999px;
-  display: flex;
-  gap: 0.25rem;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  scroll-snap-type: x proximity;
-  scrollbar-width: none;
-}
-
-.nav-tabs::-webkit-scrollbar {
-  display: none;
+  border-radius: 14px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.28rem;
 }
 
 .tab-btn {
   background: transparent;
   border: 1px solid transparent;
   color: var(--text-muted);
-  padding: 0.46rem 0.82rem;
-  min-height: 36px;
-  border-radius: 999px;
-  font-size: 0.81rem;
+  padding: 0.44rem 0.35rem;
+  min-height: 38px;
+  border-radius: 10px;
+  font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  scroll-snap-align: start;
+  overflow: hidden;
+  text-overflow: ellipsis;
   transition: all 0.18s ease;
   display: inline-flex;
   align-items: center;
-  gap: 0.42rem;
+  justify-content: center;
+  gap: 0.3rem;
   touch-action: manipulation;
+}
+
+.tab-btn .ico {
+  width: 14px;
+  height: 14px;
 }
 
 .tab-btn:hover {
@@ -344,9 +348,27 @@ a:hover {
   display: block;
 }
 
+.tab-panel.swipe-left {
+  animation: swipeFromRight 0.22s ease;
+}
+
+.tab-panel.swipe-right {
+  animation: swipeFromLeft 0.22s ease;
+}
+
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes swipeFromRight {
+  from { opacity: 0.4; transform: translateX(22px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes swipeFromLeft {
+  from { opacity: 0.4; transform: translateX(-22px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 
 /* Hero Card (1 columna en móvil) */
@@ -1400,13 +1422,33 @@ tr:last-child td {
     display: inline;
   }
 
+  .show-mobile {
+    display: none;
+  }
+
   .nav-wrap {
     padding: 0 1.25rem 0.72rem;
   }
 
   .nav-tabs {
+    display: flex;
+    flex-wrap: wrap;
     width: fit-content;
     max-width: 100%;
+    border-radius: 999px;
+    padding: 0.28rem;
+  }
+
+  .tab-btn {
+    padding: 0.46rem 0.85rem;
+    border-radius: 999px;
+    font-size: 0.81rem;
+    gap: 0.42rem;
+  }
+
+  .tab-btn .ico {
+    width: 16px;
+    height: 16px;
   }
 
   .container {
