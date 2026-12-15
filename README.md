@@ -1,20 +1,34 @@
-# 🚗 Audi A4 B7 1.6 ALZ (`2927 DKR`) — Dossier Vivo y Libro de Mantenimiento
+# Expediente Tecnico Audi A4 B7 1.6 ALZ
 
-Aplicación web estática (100% compatible con `file://` en local y con **GitHub Pages**) que centraliza todo el historial mecánico, diagnosis Autel, facturas, informes ITV, talleres recomendados, galería de fotos y control de mantenimiento preventivo del **Audi A4 B7 Sedán (8EC) 1.6 102 CV (2005)**.
+Web estatica personal para llevar el control tecnico, mantenimiento, documentacion e historial del Audi A4 B7 Sedan (8EC) 1.6 102 CV. Funciona en local abriendo `index.html` y publicada en [GitHub Pages](https://fvilpaz.github.io/AudiA4/).
 
-## ✨ Qué incluye
+## Secciones
 
-- **📊 Resumen**: Ficha técnica completa (`WAUZZZ8E95A431078`), KPIs automáticos (inversión, kilómetros, días hasta la próxima ITV), semáforo por sistemas y checklist de plan de acción inmediato.
-- **⏱️ Historial y Línea Temporal**: Cronología completa desde el origen con David hasta la actualidad, separando visualmente **hechos verificados** (ITV, Autel, facturas, pieza desmontada) de **teorías sin verificar**.
-- **🔧 Diagnosis, Piezas e ITV**: Tabla de códigos Autel (`17701:006`, `16804:007` y esporádicos), contraste entre Inyecar y Walter, referencias OEM copiables en un clic (`06B121132H`, `06B103469AQ`, `8E5962115B`, `8E0827574C`), auditoría de la factura `1300/F` (`511,31 €`) e informe ITV de Mijas (`25/02/2026`).
-- **🛠️ Mantenimiento y Mi Libro**: Control de intervalos por kilómetros (cambio de aceite, revisión de varilla/anticongelante, desagües bajo batería, filtros, bujías, distribución, frenos e ITV) + libro histórico personal donde registrar cada intervención.
-- **📍 Talleres**: Selección de los 4 mejores talleres de Málaga y Fuengirola con enlace directo a Google Maps + histórico de Inyecar.
-- **🖼️ Galería (33 fotos)**: Organizada por álbumes (`Coche y Estado Inicial`, `Inspección y Diagnosis`, `Reparación y Factura`, `ITV y Documentos`, `Seguimiento y Pendientes`) con visor lightbox a pantalla completa.
+- **Dashboard**: ficha tecnica del vehiculo, metricas principales (gasto acumulado, kilometraje, cuenta atras de ITV), estado por sistemas y plan de accion inmediato.
+- **Historial**: linea temporal cronologica con filtros y buscador, diferenciando hechos verificados (ITV, diagnosis, facturas) de antecedentes sin confirmar.
+- **Documentacion y Diagnosis**: archivo desplegable con facturas, presupuestos oficiales en PDF, informes de diagnosis Autel e ITV, tabla de codigos de fallo, referencias OEM copiables y protocolo de comprobaciones.
+- **Mantenimiento**: control preventivo por kilometros (aceite, filtros, desagues bajo bateria, bujias, distribucion, frenos e ITV) y libro historico de intervenciones.
+- **Talleres**: listado de talleres seleccionados en Malaga y Fuengirola con horarios, valoraciones y enlace a Google Maps.
+- **Galeria**: separada en Galeria del Coche y Averias/Diagnostico, con visor ampliado.
 
-## 🚀 Uso local y actualización para GitHub
+## Estructura
 
-1. Abre directamente `index.html` en cualquier navegador (no necesita servidor).
-2. Usa **Actualizar km**, **Registrar hecho** o **`+ Nueva entrada`** para ir añadiendo cambios de aceite, reparaciones, arañazos o nuevas fotos (los cambios se guardan automáticamente en el navegador).
-3. Cuando quieras guardar tus cambios en el repositorio de GitHub, pulsa **`⬇ Exportar data.js`**, sustituye el archivo `data.js` de esta carpeta y haz `git commit` + `git push`.
+```text
+AudiA4/
+├── index.html      # Estructura principal (mobile-first)
+├── styles.css      # Estilos dark responsive e iconos SVG
+├── app.js          # Logica de vistas, filtros, localStorage y exportacion
+├── data.js         # Datos del vehiculo, historial, documentos y mantenimiento
+├── docs/           # Presupuestos PDF y documentacion archivada
+└── img/            # Fotos organizadas por categoria (coche, diagnosis, reparacion, itv, pendientes)
+```
 
-> **Privacidad:** El archivo `.gitignore` excluye automáticamente todos los `.zip` y exportaciones crudas de WhatsApp para que nunca se suban conversaciones privadas a GitHub.
+## Uso y actualizacion
+
+1. Abrir `index.html` directamente en el navegador o entrar en `https://fvilpaz.github.io/AudiA4/`.
+2. Registrar cambios de aceite, kilometraje, nuevas fotos o documentos desde los botones **Nueva entrada** o **Actualizar**. Los cambios se guardan en `localStorage`.
+3. Pulsar **Exportar** para descargar el `data.js` actualizado, sustituir el archivo local y hacer `git push`.
+
+## Autor
+
+Fernando Vilas Paz ([GitHub](https://github.com/fvilpaz) | [CV](https://fvilpaz.github.io/cv/) | [LinkedIn](https://linkedin.com/in/fernando-vilas-paz-1626901a9))
