@@ -4,7 +4,7 @@
 // ============================================================================
 
 (function () {
-  const STORAGE_KEY = "audi_a4_2927dkr_state_v4";
+  const STORAGE_KEY = window.AUDI_STORAGE_KEY || "audi_a4_2927dkr_state_v4";
 
   // ==========================================================================
   // UTILIDADES & SEGURIDAD
