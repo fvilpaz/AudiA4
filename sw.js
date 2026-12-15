@@ -1,8 +1,8 @@
 // Service Worker — Audi A4 B7 Expediente Técnico (PWA)
-// Estrategia Network-First para el shell/datos (siempre actualizado tras git push)
-// y Cache-First con actualización en caché para imágenes/PDFs offline en garaje o taller.
+// Network-First para shell/datos (siempre al día tras git push)
+// Cache-First con fallback seguro para fotos/PDFs offline en garaje o taller.
 
-const CACHE_NAME = "audi-a4-carlog-v2";
+const CACHE_NAME = "audi-a4-carlog-v3";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -23,9 +23,9 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
 
@@ -39,23 +39,24 @@ self.addEventListener("fetch", (event) => {
   const isStaticMedia = /\.(jpg|jpeg|png|webp|svg|pdf)$/i.test(url.pathname);
 
   if (isStaticMedia) {
-    // Cache-First para fotos y PDFs (rápido y offline en garaje)
     event.respondWith(
       caches.match(req).then((cached) => {
         if (cached) return cached;
-        return fetch(req).then((res) => {
-          if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(req, copy));
-          }
-          return res;
-        });
+        return fetch(req)
+          .then((res) => {
+            if (res && res.ok) {
+              const copy = res.clone();
+              caches.open(CACHE_NAME).then((c) => c.put(req, copy));
+            }
+            return res;
+          })
+          .catch(() => new Response("", { status: 504, statusText: "Offline" }));
       })
     );
     return;
   }
 
-  // Network-First para HTML, CSS, JS y data.js
+  // Network-First para HTML, CSS, JS y data.js; fallback a index.html solo en navegación
   event.respondWith(
     fetch(req)
       .then((res) => {
@@ -65,6 +66,12 @@ self.addEventListener("fetch", (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(req).then((cached) => cached || caches.match("./index.html")))
+      .catch(() =>
+        caches.match(req).then((cached) => {
+          if (cached) return cached;
+          if (req.mode === "navigate") return caches.match("./index.html");
+          return new Response("", { status: 504, statusText: "Offline" });
+        })
+      )
   );
 });

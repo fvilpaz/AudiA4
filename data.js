@@ -19,8 +19,6 @@ window.AUDI_DATA = {
     itvLastDate: "2026-02-25",
     itvLastKm: 208731,
     itvNextDate: "2027-02-25",
-    itvStation: "ITV Mijas (Málaga)",
-    heroImage: "img/coche/2026-11-03_coche_05.jpg",
     lastUpdated: "2026-12-15"
   },
 
@@ -384,7 +382,7 @@ window.AUDI_DATA = {
       recommended: true,
       role: "Opción prioritaria de confianza",
       notes: "Primera opción a consultar con el informe Autel + ITV 2026 en mano para diagnosticar el fallo 16804:007 (cableado/sonda lambda), hacer cambio de aceite 5W-40, limpiar desagües bajo batería y valorar tapa de balancines (06B103469AQ) sin inflar presupuesto.",
-      mapsUrl: "https://www.google.com/maps"
+      mapsUrl: ""
     },
     {
       name: "AVS Talleres",
@@ -706,13 +704,15 @@ window.AUDI_DATA = {
     {
       id: "mnt-itv",
       name: "Inspección Técnica de Vehículos (ITV)",
-      intervalKm: 15000,
+      byDateOnly: true,
+      intervalKm: null,
       intervalMonths: 12,
       lastKm: 208731,
       lastDate: "2026-02-25",
-      recommendedSpec: "Próximo vencimiento: 25/02/2027 (sin testigo MIL encendido)",
+      nextDate: "2027-02-25",
+      recommendedSpec: "Vencimiento anual: 25/02/2027 (sin testigo MIL encendido)",
       priority: "Alta",
-      notes: "Imprescindible resolver el testigo Check Engine (16804:007) antes de febrero 2027."
+      notes: "Imprescindible resolver el testigo Check Engine (16804:007) y las luces antes de febrero 2027."
     }
   ],
 

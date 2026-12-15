@@ -64,7 +64,7 @@
 </head>
 <body>
 
-  <!-- BARRA SUPERIOR -->
+  <!-- CABECERA (en móvil hace scroll normal para no comer pantalla; la nav sí queda fija) -->
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
@@ -78,56 +78,65 @@
       </div>
 
       <div class="topbar-actions">
-        <button class="btn btn-primary" id="btnOpenNewEntry">
+        <button class="btn btn-primary" id="btnOpenNewEntry" type="button">
           <svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
           <span>Nueva entrada</span>
         </button>
-        <button class="btn" id="btnExportData" title="Descargar data.js actualizado para GitHub">
+        <button class="btn" id="btnExportData" type="button" title="Descargar data.js actualizado para GitHub">
           <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           <span>Exportar</span>
+          <span class="unsaved-dot" id="unsavedDot" title="Hay cambios locales sin exportar"></span>
+        </button>
+        <button class="btn btn-ghost hidden" id="btnResetLocal" type="button" title="Descartar cambios locales y recargar data.js">
+          <svg class="ico" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+          <span class="hide-mobile">Restaurar</span>
         </button>
       </div>
     </div>
+  </header>
 
+  <!-- NAVEGACIÓN STICKY -->
+  <div class="nav-sticky">
     <div class="nav-wrap">
-      <nav class="nav-tabs" id="navTabs" role="tablist">
-        <button class="tab-btn active" data-tab="resumen">
+      <nav class="nav-tabs" aria-label="Secciones principales" role="tablist">
+        <button class="tab-btn active" id="tabBtn-resumen" data-tab="resumen" role="tab" aria-selected="true" aria-controls="tab-resumen" type="button">
           <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
-          <span>Dashboard</span>
+          <span class="tab-label">Dashboard</span>
         </button>
-        <button class="tab-btn" data-tab="historial">
+        <button class="tab-btn" id="tabBtn-historial" data-tab="historial" role="tab" aria-selected="false" aria-controls="tab-historial" type="button">
           <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
-          <span>Historial</span>
+          <span class="tab-label">Historial</span>
           <span class="tab-count" id="countTimeline">0</span>
         </button>
-        <button class="tab-btn" data-tab="diagnosis">
+        <button class="tab-btn" id="tabBtn-diagnosis" data-tab="diagnosis" role="tab" aria-selected="false" aria-controls="tab-diagnosis" type="button">
           <svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-          <span class="show-mobile">Docs</span>
-          <span class="hide-mobile">Documentación y Diagnosis</span>
+          <span class="tab-label show-mobile">Docs</span>
+          <span class="tab-label hide-mobile">Documentación y Diagnosis</span>
           <span class="tab-count" id="countDocs">0</span>
         </button>
-        <button class="tab-btn" data-tab="mantenimiento">
+        <button class="tab-btn" id="tabBtn-mantenimiento" data-tab="mantenimiento" role="tab" aria-selected="false" aria-controls="tab-mantenimiento" type="button">
           <svg class="ico" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-          <span>Mantenimiento</span>
+          <span class="tab-label show-mobile">Mant.</span>
+          <span class="tab-label hide-mobile">Mantenimiento</span>
         </button>
-        <button class="tab-btn" data-tab="talleres">
+        <button class="tab-btn" id="tabBtn-talleres" data-tab="talleres" role="tab" aria-selected="false" aria-controls="tab-talleres" type="button">
           <svg class="ico" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          <span>Talleres</span>
+          <span class="tab-label">Talleres</span>
           <span class="tab-count" id="countWorkshops">0</span>
         </button>
-        <button class="tab-btn" data-tab="galeria">
+        <button class="tab-btn" id="tabBtn-galeria" data-tab="galeria" role="tab" aria-selected="false" aria-controls="tab-galeria" type="button">
           <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-          <span>Galería</span>
+          <span class="tab-label">Galería</span>
           <span class="tab-count" id="countGallery">0</span>
         </button>
       </nav>
     </div>
-  </header>
+  </div>
 
   <main class="container">
 
     <!-- ================= TAB 1: DASHBOARD ================= -->
-    <section class="tab-panel active" id="tab-resumen">
+    <section class="tab-panel active" id="tab-resumen" role="tabpanel" aria-labelledby="tabBtn-resumen">
       <div class="hero">
         <div class="hero-emblem">
           <svg class="audi-emblem-svg" viewBox="0 0 220 72" aria-label="Audi">
@@ -141,7 +150,10 @@
             <span class="hero-plate-num" id="heroPlate">2927 DKR</span>
           </div>
           <div class="hero-emblem-meta">
-            <span class="mono" id="heroVin">WAUZZZ8E95A431078</span>
+            <button class="copy-vin" id="btnCopyVin" type="button" title="Copiar bastidor VIN">
+              <span class="mono" id="heroVin">WAUZZZ8E95A431078</span>
+              <svg class="ico ico-xs" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            </button>
             <span class="hero-emblem-km mono" id="heroKm">224.784 km</span>
           </div>
         </div>
@@ -151,7 +163,7 @@
               <h1 class="hero-title" id="vehName">Audi A4 B7 Sedán (8EC)</h1>
               <p class="hero-subtitle" id="vehSub">1.6 Gasolina (Motor ALZ) · 75 kW / 102 CV · Año 2005</p>
             </div>
-            <span class="badge badge-warn">Check Engine activo · Pre-ITV</span>
+            <span class="badge badge-warn" id="heroStatusBadge">Pre-ITV</span>
           </div>
 
           <div class="spec-grid" id="specGrid"></div>
@@ -180,31 +192,31 @@
     </section>
 
     <!-- ================= TAB 2: HISTORIAL ================= -->
-    <section class="tab-panel" id="tab-historial">
-      <div class="section-head" style="margin-top:0;">
+    <section class="tab-panel" id="tab-historial" role="tabpanel" aria-labelledby="tabBtn-historial">
+      <div class="section-head section-head-top">
         <h2>
           <svg class="ico ico-accent" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
           Línea Temporal Completa
         </h2>
-        <span class="section-sub">Separación entre hechos verificados y teorías sin comprobar</span>
+        <span class="section-sub">Hechos verificados separados de teorías sin comprobar</span>
       </div>
 
       <div class="filter-bar">
         <div class="filter-pills" id="timelineFilters"></div>
-        <input type="search" class="search-input" id="timelineSearch" placeholder="Buscar por pieza, código, taller...">
+        <input type="search" class="search-input" id="timelineSearch" placeholder="Buscar por pieza, código, taller..." aria-label="Buscar en el historial">
       </div>
 
       <div class="timeline" id="timelineList"></div>
     </section>
 
     <!-- ================= TAB 3: DOCUMENTACIÓN Y DIAGNOSIS ================= -->
-    <section class="tab-panel" id="tab-diagnosis">
-      <div class="section-head" style="margin-top:0;">
+    <section class="tab-panel" id="tab-diagnosis" role="tabpanel" aria-labelledby="tabBtn-diagnosis">
+      <div class="section-head section-head-top">
         <h2>
           <svg class="ico ico-accent" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
           Archivo de Documentación
         </h2>
-        <button class="btn btn-primary btn-sm" id="btnAddDocument">
+        <button class="btn btn-primary btn-sm" id="btnAddDocument" type="button">
           <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
           Añadir documento
         </button>
@@ -218,7 +230,7 @@
       <div class="section-head">
         <h2>
           <svg class="ico ico-accent" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-          Códigos de Diagnosis Autel (10/12/2026)
+          Códigos de Diagnosis Autel
         </h2>
         <span class="section-sub">Contraste: Inyecar vs. Walter vs. ITV Feb 2026</span>
       </div>
@@ -257,7 +269,7 @@
         </table>
       </div>
 
-      <div class="grid-2" style="margin-top:1.5rem;">
+      <div class="grid-2 section-gap">
         <div class="card" id="invoiceAuditCard"></div>
         <div class="card" id="itvCard"></div>
       </div>
@@ -273,19 +285,19 @@
     </section>
 
     <!-- ================= TAB 4: MANTENIMIENTO Y LIBRO HISTÓRICO ================= -->
-    <section class="tab-panel" id="tab-mantenimiento">
+    <section class="tab-panel" id="tab-mantenimiento" role="tabpanel" aria-labelledby="tabBtn-mantenimiento">
       <div class="km-bar">
         <div>
-          <div style="font-weight:700;font-size:0.95rem;display:flex;align-items:center;gap:0.45rem;">
+          <div class="km-bar-title">
             <svg class="ico ico-accent" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 12l4-4"/><circle cx="12" cy="12" r="2"/></svg>
             Kilometraje Actual del Vehículo
           </div>
-          <div style="font-size:0.8rem;color:var(--text-muted);margin-top:0.15rem;">Actualízalo para recalcular cuándo toca aceite, filtros, desagües o ITV.</div>
+          <div class="section-sub">Actualízalo para recalcular cuándo toca aceite, filtros, desagües o ITV.</div>
         </div>
-        <div style="display:flex;align-items:center;gap:0.5rem;">
-          <input type="number" id="inputCurrentKm" class="km-input" min="0" step="1">
-          <span style="color:var(--text-muted);font-weight:600;font-size:0.85rem;">km</span>
-          <button class="btn btn-primary" id="btnSaveKm">Actualizar</button>
+        <div class="km-controls">
+          <input type="number" id="inputCurrentKm" class="km-input" min="0" step="1" aria-label="Kilometraje actual">
+          <span class="km-unit">km</span>
+          <button class="btn btn-primary" id="btnSaveKm" type="button">Actualizar</button>
         </div>
       </div>
 
@@ -294,7 +306,7 @@
           <svg class="ico ico-accent" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
           Control de Mantenimiento Preventivo
         </h2>
-        <span class="section-sub">Pulsa "Registrar hecho" para anotar un cambio de aceite o revisión</span>
+        <span class="section-sub">Cálculo por kilómetros y por fecha (lo que venza antes)</span>
       </div>
       <div class="grid-2" id="maintenancePlanGrid"></div>
 
@@ -303,14 +315,15 @@
           <svg class="ico ico-accent" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
           Mi Libro Histórico de Intervenciones
         </h2>
-        <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+        <div class="badge-row">
           <span class="badge badge-info" id="logTotalBadge">Total: 0 €</span>
-          <button class="btn btn-primary btn-sm" id="btnAddMaintenanceLog">
+          <button class="btn btn-primary btn-sm" id="btnAddMaintenanceLog" type="button">
             <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-            Registrar intervención
+            Registrar
           </button>
         </div>
       </div>
+      <div class="spend-summary" id="spendSummary"></div>
       <div class="table-wrap">
         <table>
           <thead>
@@ -321,6 +334,7 @@
               <th>Intervención / Concepto</th>
               <th>Taller / Origen</th>
               <th>Coste</th>
+              <th class="col-act"></th>
             </tr>
           </thead>
           <tbody id="maintenanceLogBody"></tbody>
@@ -329,8 +343,8 @@
     </section>
 
     <!-- ================= TAB 5: TALLERES ================= -->
-    <section class="tab-panel" id="tab-talleres">
-      <div class="section-head" style="margin-top:0;">
+    <section class="tab-panel" id="tab-talleres" role="tabpanel" aria-labelledby="tabBtn-talleres">
+      <div class="section-head section-head-top">
         <h2>
           <svg class="ico ico-accent" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
           Talleres Seleccionados (Málaga y Fuengirola)
@@ -341,13 +355,13 @@
     </section>
 
     <!-- ================= TAB 6: GALERÍA ================= -->
-    <section class="tab-panel" id="tab-galeria">
-      <div class="section-head" style="margin-top:0;">
+    <section class="tab-panel" id="tab-galeria" role="tabpanel" aria-labelledby="tabBtn-galeria">
+      <div class="section-head section-head-top">
         <h2>
           <svg class="ico ico-accent" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
           Galería del Coche y Averías
         </h2>
-        <button class="btn btn-primary btn-sm" id="btnAddPhoto">
+        <button class="btn btn-primary btn-sm" id="btnAddPhoto" type="button">
           <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
           Añadir foto
         </button>
@@ -378,15 +392,16 @@
     </div>
   </footer>
 
-  <!-- MODAL: NUEVA ENTRADA (HISTORIAL, DOCUMENTO O MANTENIMIENTO) -->
-  <div class="modal-backdrop" id="entryModal">
+  <!-- MODAL: NUEVA ENTRADA ADAPTATIVA -->
+  <div class="modal-backdrop" id="entryModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal">
+      <div class="modal-handle" aria-hidden="true"></div>
       <div class="modal-header">
-        <h3 id="modalTitle" style="display:flex;align-items:center;gap:0.45rem;">
+        <h3 id="modalTitle" class="modal-title-row">
           <svg class="ico ico-accent" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-          Nueva entrada
+          <span id="modalTitleText">Nueva entrada</span>
         </h3>
-        <button class="btn btn-sm btn-ghost" id="btnCloseModal" aria-label="Cerrar">
+        <button class="btn btn-sm btn-ghost" id="btnCloseModal" type="button" aria-label="Cerrar">
           <svg class="ico ico-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
@@ -405,11 +420,11 @@
             <label for="fDate">Fecha</label>
             <input type="date" id="fDate" required>
           </div>
-          <div class="form-group">
+          <div class="form-group" id="fgKm">
             <label for="fKm">Kilómetros</label>
-            <input type="number" id="fKm" placeholder="Ej. 225500" required>
+            <input type="number" id="fKm" placeholder="Ej. 225500" min="0">
           </div>
-          <div class="form-group">
+          <div class="form-group" id="fgCost">
             <label for="fCost">Coste (€)</label>
             <input type="number" id="fCost" step="0.01" value="0" min="0">
           </div>
@@ -424,6 +439,16 @@
               <option value="Teorías / Sin verificar">Teorías / Sin verificar</option>
             </select>
           </div>
+          <div class="form-group" id="fgDocType">
+            <label for="fDocType">Tipo de documento</label>
+            <select id="fDocType">
+              <option value="Factura">Factura</option>
+              <option value="ITV">ITV</option>
+              <option value="Diagnosis">Diagnosis</option>
+              <option value="Inspección">Inspección</option>
+              <option value="Otros">Otros</option>
+            </select>
+          </div>
           <div class="form-group" id="fgMntPlan">
             <label for="fMntPlan">Vincular a plan preventivo (opcional)</label>
             <select id="fMntPlan">
@@ -434,7 +459,7 @@
             <label for="fTitle">Título / Concepto</label>
             <input type="text" id="fTitle" placeholder="Ej. Cambio de aceite 5W-40 + filtro" required>
           </div>
-          <div class="form-group full">
+          <div class="form-group full" id="fgSource">
             <label for="fSource">Taller / Fuente</label>
             <input type="text" id="fSource" placeholder="Ej. Taller padre Antonio, Mecasur, Nando..." value="Nando">
           </div>
@@ -443,12 +468,12 @@
             <textarea id="fNotes" placeholder="Detalles técnicos, factura, garantía, observaciones..."></textarea>
           </div>
           <div class="form-group full">
-            <label for="fImagePath">Ruta de foto o PDF en img/ o docs/ (opcional; varias separadas por coma)</label>
+            <label for="fImagePath" id="lblImagePath">Ruta de foto o PDF en img/ o docs/ (opcional; varias separadas por coma)</label>
             <input type="text" id="fImagePath" placeholder="Ej. docs/factura_2027.pdf, img/itv/itv_2027.jpg">
           </div>
         </div>
 
-        <div style="display:flex;justify-content:flex-end;gap:0.6rem;margin-top:1.15rem;">
+        <div class="modal-footer">
           <button type="button" class="btn btn-ghost" id="btnCancelModal">Cancelar</button>
           <button type="submit" class="btn btn-primary">Guardar entrada</button>
         </div>
@@ -457,26 +482,26 @@
   </div>
 
   <!-- LIGHTBOX DE FOTOS -->
-  <div class="modal-backdrop" id="lightboxModal">
+  <div class="modal-backdrop modal-lightbox" id="lightboxModal" role="dialog" aria-modal="true" aria-label="Visor de imágenes">
     <div class="lightbox-content">
       <img id="lbImg" src="" alt="Vista ampliada">
       <div class="lightbox-caption" id="lbCaption"></div>
       <div class="lightbox-nav">
-        <button class="btn btn-sm" id="lbPrev">
+        <button class="btn btn-sm" id="lbPrev" type="button">
           <svg class="ico ico-sm" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
           Anterior
         </button>
-        <span id="lbCounter" class="mono" style="font-size:0.8rem;color:var(--text-muted);"></span>
-        <button class="btn btn-sm" id="lbNext">
+        <span id="lbCounter" class="mono lb-counter"></span>
+        <button class="btn btn-sm" id="lbNext" type="button">
           Siguiente
           <svg class="ico ico-sm" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
         </button>
-        <button class="btn btn-sm btn-primary" id="lbClose">Cerrar</button>
+        <button class="btn btn-sm btn-primary" id="lbClose" type="button">Cerrar</button>
       </div>
     </div>
   </div>
 
-  <div class="toast" id="toast"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="data.js"></script>
   <script src="app.js"></script>

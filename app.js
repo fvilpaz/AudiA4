@@ -1,46 +1,108 @@
 // ============================================================================
-// APP.JS — Lógica interactiva del Dossier Vivo Audi A4 B7 (2927 DKR)
-// Persistencia local con localStorage + Exportación directa a data.js (GitHub)
+// APP.JS — Lógica interactiva del Expediente Técnico Audi A4 B7 (2927 DKR)
+// Seguro (escapeHtml), modular, offline-ready y exportable a data.js (GitHub)
 // ============================================================================
 
 (function () {
-  const STORAGE_KEY = "audi_a4_2927dkr_state_v3";
+  const STORAGE_KEY = "audi_a4_2927dkr_state_v4";
 
-  // Cargar estado: mezcla data.js base con cambios guardados en localStorage
-  function loadState() {
-    const base = JSON.parse(JSON.stringify(window.AUDI_DATA));
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (!saved) return base;
-      const parsed = JSON.parse(saved);
-      // Validar estructura mínima
-      if (parsed && parsed.vehicle && Array.isArray(parsed.timeline)) {
-        if (!Array.isArray(parsed.documents)) {
-          parsed.documents = base.documents || [];
-        }
-        if (!Array.isArray(parsed.diagnosticProtocol)) {
-          parsed.diagnosticProtocol = base.diagnosticProtocol || [];
-        }
-        return parsed;
-      }
-    } catch (e) {
-      console.warn("No se pudo leer localStorage, usando data.js base.", e);
-    }
-    return base;
+  // ==========================================================================
+  // UTILIDADES & SEGURIDAD
+  // ==========================================================================
+  const esc = (str) =>
+    String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+
+  function safeUrl(raw) {
+    const s = String(raw ?? "").trim();
+    if (!s) return "";
+    if (/^(javascript|data|vbscript):/i.test(s)) return "";
+    return s;
   }
 
-  let state = loadState();
+  function localTodayIso() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
 
-  function saveState() {
-    state.vehicle.lastUpdated = new Date().toISOString().slice(0, 10);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch (e) {
-      console.warn("Error guardando en localStorage:", e);
+  const fmtKm = (n) =>
+    n != null && n !== "" && !Number.isNaN(Number(n))
+      ? Number(n).toLocaleString("es-ES") + " km"
+      : "—";
+
+  const fmtEur = (n) =>
+    Number(n || 0).toLocaleString("es-ES", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }) + " €";
+
+  function fmtDate(iso) {
+    if (!iso) return "Sin registro";
+    const parts = String(iso).split("-");
+    if (parts.length !== 3) return iso;
+    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  }
+
+  function daysUntil(isoDate) {
+    if (!isoDate) return null;
+    const target = new Date(isoDate + "T00:00:00");
+    const today = new Date(localTodayIso() + "T00:00:00");
+    return Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+  }
+
+  function addMonthsIso(isoDate, months) {
+    if (!isoDate || !months) return null;
+    const d = new Date(isoDate + "T00:00:00");
+    d.setMonth(d.getMonth() + Number(months));
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  const sortByDateDesc = (arr) =>
+    [...(arr || [])].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+
+  const isPdfPath = (p) => /\.pdf(\?|$)/i.test(p || "");
+  const isHtmlPath = (p) => /\.html?(\?|$)/i.test(p || "");
+  const isDocFile = (p) => isPdfPath(p) || isHtmlPath(p);
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  function copyText(text, label) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => showToast(`${label}: ${text}`));
+    } else {
+      showToast(`${label}: ${text}`);
     }
   }
 
-  // Iconos SVG minimalistas estilo Lucide (sin emojis)
+  // Fallback limpio si una imagen añadida manualmente no existe
+  window.__imgErr = function (img) {
+    const wrap = img.parentElement;
+    if (!wrap) return;
+    const fallback = document.createElement("div");
+    fallback.className = "img-broken";
+    fallback.textContent = "Imagen no encontrada";
+    wrap.replaceChildren(fallback);
+  };
+
+  // ==========================================================================
+  // ICONOS SVG INLINE (SIN EMOJIS)
+  // ==========================================================================
   const SVG = {
     check: `<svg class="ico ico-xs" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>`,
     alert: `<svg class="ico ico-xs" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
@@ -55,35 +117,84 @@
     chevron: `<svg class="ico ico-xs" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>`,
     clock: `<svg class="ico ico-xs" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>`,
     map: `<svg class="ico ico-xs" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>`,
-    info: `<svg class="ico ico-xs" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`
+    info: `<svg class="ico ico-xs" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`,
+    car: `<svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>`,
+    wrench: `<svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>`,
+    trash: `<svg class="ico ico-xs" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>`
   };
 
-  // Utilidades
-  const fmtKm = (n) => (n != null && n !== "" ? Number(n).toLocaleString("es-ES") + " km" : "—");
-  const fmtEur = (n) => Number(n || 0).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
-  const fmtDate = (iso) => {
-    if (!iso) return "Sin registro";
-    const parts = iso.split("-");
-    if (parts.length !== 3) return iso;
-    return `${parts[2]}/${parts[1]}/${parts[0]}`;
-  };
+  // ==========================================================================
+  // ESTADO & PERSISTENCIA (localStorage + Restaurar desde data.js)
+  // ==========================================================================
+  let hasLocalChanges = false;
 
-  function showToast(msg) {
-    const el = document.getElementById("toast");
-    el.textContent = msg;
-    el.classList.add("show");
-    clearTimeout(el._timer);
-    el._timer = setTimeout(() => el.classList.remove("show"), 2600);
+  function loadState() {
+    const base = JSON.parse(JSON.stringify(window.AUDI_DATA));
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (!saved) return base;
+      const parsed = JSON.parse(saved);
+      if (parsed && parsed.vehicle && Array.isArray(parsed.timeline)) {
+        hasLocalChanges = true;
+        if (!Array.isArray(parsed.documents)) parsed.documents = base.documents || [];
+        if (!Array.isArray(parsed.diagnosticProtocol)) parsed.diagnosticProtocol = base.diagnosticProtocol || [];
+        return parsed;
+      }
+    } catch (e) {
+      console.warn("No se pudo leer localStorage, usando data.js base.", e);
+    }
+    return base;
   }
 
-  function daysUntil(isoDate) {
-    const target = new Date(isoDate + "T00:00:00");
-    const now = new Date();
-    return Math.ceil((target - now) / (1000 * 60 * 60 * 24));
+  let state = loadState();
+
+  function updateLocalChangeUI() {
+    const dot = document.getElementById("unsavedDot");
+    const resetBtn = document.getElementById("btnResetLocal");
+    if (dot) dot.classList.toggle("visible", hasLocalChanges);
+    if (resetBtn) resetBtn.classList.toggle("hidden", !hasLocalChanges);
+  }
+
+  function saveState() {
+    state.vehicle.lastUpdated = localTodayIso();
+    hasLocalChanges = true;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      console.warn("Error guardando en localStorage:", e);
+    }
+    updateLocalChangeUI();
+  }
+
+  document.getElementById("btnResetLocal").addEventListener("click", () => {
+    if (!confirm("¿Descartar los cambios guardados en este navegador y recargar los datos base de data.js?")) return;
+    localStorage.removeItem(STORAGE_KEY);
+    hasLocalChanges = false;
+    state = JSON.parse(JSON.stringify(window.AUDI_DATA));
+    updateLocalChangeUI();
+    renderAll();
+    showToast("Datos restaurados desde data.js");
+  });
+
+  // Helper reutilizable para barras de filtros (elimina duplicación)
+  function renderFilterPills(containerId, items, activeValue, onSelect) {
+    const wrap = document.getElementById(containerId);
+    if (!wrap) return;
+    wrap.innerHTML = items
+      .map(
+        (val) =>
+          `<button class="pill ${activeValue === val ? "active" : ""}" type="button" data-filter-val="${esc(val)}">${esc(val)}</button>`
+      )
+      .join("");
+    wrap.onclick = (e) => {
+      const btn = e.target.closest(".pill");
+      if (!btn) return;
+      onSelect(btn.dataset.filterVal);
+    };
   }
 
   // ==========================================================================
-  // NAVEGACIÓN POR PESTAÑAS + SWIPE TÁCTIL (ESTILO APP NATIVA)
+  // NAVEGACIÓN POR PESTAÑAS + ACCESIBILIDAD + SWIPE TÁCTIL
   // ==========================================================================
   const tabButtons = Array.from(document.querySelectorAll(".tab-btn"));
   const tabPanels = Array.from(document.querySelectorAll(".tab-panel"));
@@ -94,7 +205,11 @@
     currentTabIndex = index;
     const btn = tabButtons[index];
     const target = btn.dataset.tab;
-    tabButtons.forEach((b, i) => b.classList.toggle("active", i === index));
+    tabButtons.forEach((b, i) => {
+      const isActive = i === index;
+      b.classList.toggle("active", isActive);
+      b.setAttribute("aria-selected", String(isActive));
+    });
     tabPanels.forEach((p) => {
       p.classList.remove("swipe-left", "swipe-right");
       const isMatch = p.id === `tab-${target}`;
@@ -108,38 +223,57 @@
 
   tabButtons.forEach((btn, idx) => {
     btn.addEventListener("click", () => activateTab(idx));
+    btn.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        const next = (idx + 1) % tabButtons.length;
+        activateTab(next);
+        tabButtons[next].focus();
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        const prev = (idx - 1 + tabButtons.length) % tabButtons.length;
+        activateTab(prev);
+        tabButtons[prev].focus();
+      }
+    });
   });
 
-  // Swipe horizontal en móvil sobre el contenido principal
+  // Swipe horizontal en móvil sobre <main>
   const mainEl = document.querySelector("main.container");
   let touchStartX = 0;
   let touchStartY = 0;
   let touchIgnore = false;
 
   if (mainEl) {
-    mainEl.addEventListener("touchstart", (e) => {
-      if (e.touches.length !== 1) return;
-      // Ignorar si hay modal/lightbox abierto o si el gesto empieza en tabla/filtros con scroll horizontal
-      const anyModalOpen = document.querySelector(".modal-backdrop.open");
-      const inScrollable = e.target.closest(".table-wrap, .filter-pills, input, textarea, select");
-      touchIgnore = Boolean(anyModalOpen || inScrollable);
-      touchStartX = e.touches[0].clientX;
-      touchStartY = e.touches[0].clientY;
-    }, { passive: true });
+    mainEl.addEventListener(
+      "touchstart",
+      (e) => {
+        if (e.touches.length !== 1) return;
+        const anyModalOpen = document.querySelector(".modal-backdrop.open");
+        const inScrollable = e.target.closest(".table-wrap, .filter-pills, input, textarea, select");
+        touchIgnore = Boolean(anyModalOpen || inScrollable);
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      },
+      { passive: true }
+    );
 
-    mainEl.addEventListener("touchend", (e) => {
-      if (touchIgnore || e.changedTouches.length !== 1) return;
-      const dx = e.changedTouches[0].clientX - touchStartX;
-      const dy = e.changedTouches[0].clientY - touchStartY;
-      // Umbral claro horizontal para no dispararse al hacer scroll vertical
-      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-        if (dx < 0 && currentTabIndex < tabButtons.length - 1) {
-          activateTab(currentTabIndex + 1, "next");
-        } else if (dx > 0 && currentTabIndex > 0) {
-          activateTab(currentTabIndex - 1, "prev");
+    mainEl.addEventListener(
+      "touchend",
+      (e) => {
+        if (touchIgnore || e.changedTouches.length !== 1) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          if (dx < 0 && currentTabIndex < tabButtons.length - 1) {
+            activateTab(currentTabIndex + 1, "next");
+          } else if (dx > 0 && currentTabIndex > 0) {
+            activateTab(currentTabIndex - 1, "prev");
+          }
         }
-      }
-    }, { passive: true });
+      },
+      { passive: true }
+    );
   }
 
   // ==========================================================================
@@ -153,29 +287,35 @@
   const lbCounter = document.getElementById("lbCounter");
 
   function openLightbox(items, startIndex = 0) {
+    if (!items || !items.length) return;
     lbItems = items;
-    lbIndex = startIndex;
+    lbIndex = Math.max(0, Math.min(startIndex, items.length - 1));
     renderLightbox();
     lbModal.classList.add("open");
+    document.body.classList.add("modal-open");
   }
 
   function renderLightbox() {
     if (!lbItems.length) return;
     const item = lbItems[lbIndex];
-    lbImg.src = item.src;
-    lbCaption.innerHTML = `<strong>${item.title || ""}</strong>${item.caption ? " — " + item.caption : ""}`;
+    lbImg.src = safeUrl(item.src);
+    lbImg.alt = item.title || "Vista ampliada";
+    lbCaption.innerHTML = `<strong>${esc(item.title || "")}</strong>${item.caption ? " — " + esc(item.caption) : ""}`;
     lbCounter.textContent = `${lbIndex + 1} / ${lbItems.length}`;
   }
 
   function closeLightbox() {
     lbModal.classList.remove("open");
+    if (!entryModal.classList.contains("open")) document.body.classList.remove("modal-open");
   }
 
   document.getElementById("lbPrev").addEventListener("click", () => {
+    if (!lbItems.length) return;
     lbIndex = (lbIndex - 1 + lbItems.length) % lbItems.length;
     renderLightbox();
   });
   document.getElementById("lbNext").addEventListener("click", () => {
+    if (!lbItems.length) return;
     lbIndex = (lbIndex + 1) % lbItems.length;
     renderLightbox();
   });
@@ -184,69 +324,96 @@
     if (e.target === lbModal) closeLightbox();
   });
 
-  // Swipe táctil también dentro del lightbox de fotos
+  // Swipe táctil en lightbox
   let lbTouchX = 0;
-  lbModal.addEventListener("touchstart", (e) => {
-    if (e.touches.length === 1) lbTouchX = e.touches[0].clientX;
-  }, { passive: true });
-  lbModal.addEventListener("touchend", (e) => {
-    if (e.changedTouches.length !== 1) return;
-    const dx = e.changedTouches[0].clientX - lbTouchX;
-    if (Math.abs(dx) > 50) {
-      if (dx < 0) document.getElementById("lbNext").click();
-      else document.getElementById("lbPrev").click();
-    }
-  }, { passive: true });
-  document.addEventListener("keydown", (e) => {
-    if (!lbModal.classList.contains("open")) return;
-    if (e.key === "Escape") closeLightbox();
-    if (e.key === "ArrowLeft") document.getElementById("lbPrev").click();
-    if (e.key === "ArrowRight") document.getElementById("lbNext").click();
-  });
+  lbModal.addEventListener(
+    "touchstart",
+    (e) => {
+      if (e.touches.length === 1) lbTouchX = e.touches[0].clientX;
+    },
+    { passive: true }
+  );
+  lbModal.addEventListener(
+    "touchend",
+    (e) => {
+      if (e.changedTouches.length !== 1 || !lbItems.length) return;
+      const dx = e.changedTouches[0].clientX - lbTouchX;
+      if (Math.abs(dx) > 50) {
+        if (dx < 0) document.getElementById("lbNext").click();
+        else document.getElementById("lbPrev").click();
+      }
+    },
+    { passive: true }
+  );
 
-  // Helper para buscar metadatos de una foto en gallery
   function imgMeta(src) {
-    const found = state.gallery.find((g) => g.src === src);
-    return found || { src, title: src.split("/").pop(), caption: "" };
+    const found = (state.gallery || []).find((g) => g.src === src);
+    return found || { src, title: String(src).split("/").pop(), caption: "" };
   }
 
   // ==========================================================================
   // RENDER: DASHBOARD
   // ==========================================================================
+  document.getElementById("btnCopyVin").addEventListener("click", () => {
+    copyText(state.vehicle.vin, "Bastidor VIN copiado");
+  });
+
   function renderSummary() {
     const v = state.vehicle;
-    const headerKm = document.getElementById("headerKm");
-    if (headerKm) headerKm.textContent = fmtKm(v.currentKm);
     document.getElementById("vehName").textContent = v.name;
-    document.getElementById("vehSub").textContent = `${v.engine} · ${v.power} · ${v.year}`;
-    const heroPlate = document.getElementById("heroPlate");
-    const heroVin = document.getElementById("heroVin");
-    const heroKm = document.getElementById("heroKm");
-    if (heroPlate) heroPlate.textContent = v.plate;
-    if (heroVin) heroVin.textContent = v.vin;
-    if (heroKm) heroKm.textContent = fmtKm(v.currentKm);
+    document.getElementById("vehSub").textContent = `${v.engine} · ${v.power}`;
+    document.getElementById("heroPlate").textContent = v.plate;
+    document.getElementById("heroVin").textContent = v.vin;
+    document.getElementById("heroKm").textContent = fmtKm(v.currentKm);
 
-    // Ficha técnica
+    // Badge dinámico según sistemas críticos
+    const criticalCount = (state.systemsStatus || []).filter((s) => s.level === "critical").length;
+    const statusBadge = document.getElementById("heroStatusBadge");
+    if (criticalCount > 0) {
+      statusBadge.className = "badge badge-warn";
+      statusBadge.textContent = `${criticalCount} prioritario · Pre-ITV`;
+    } else {
+      statusBadge.className = "badge badge-ok";
+      statusBadge.textContent = "Sistemas al día";
+    }
+
+    // Ficha técnica SIN repetir matrícula, bastidor ni motor
     const specs = [
-      { label: "Matrícula", value: v.plate, mono: true },
-      { label: "Bastidor (VIN)", value: v.vin, mono: true },
-      { label: "Motorización", value: `${v.engine} (${v.power})` },
-      { label: "Conservación", value: v.garage || v.color },
+      { label: "Año / Carrocería", value: v.year },
+      { label: "Color", value: v.color },
+      { label: "Conservación", value: v.garage || "—" },
       { label: "Última ITV", value: `${fmtDate(v.itvLastDate)} (${fmtKm(v.itvLastKm)})` },
-      { label: "Próxima ITV", value: fmtDate(v.itvNextDate) }
+      { label: "Próxima ITV", value: fmtDate(v.itvNextDate) },
+      { label: "Actualizado", value: fmtDate(v.lastUpdated) }
     ];
-    document.getElementById("specGrid").innerHTML = specs.map((s) => `
+    document.getElementById("specGrid").innerHTML = specs
+      .map(
+        (s) => `
       <div class="spec-item">
-        <div class="spec-label">${s.label}</div>
-        <div class="spec-value ${s.mono ? "mono" : ""}">${s.value}</div>
-      </div>
-    `).join("");
+        <div class="spec-label">${esc(s.label)}</div>
+        <div class="spec-value">${esc(s.value)}</div>
+      </div>`
+      )
+      .join("");
 
     // KPIs dinámicos
-    const totalSpent = state.maintenanceLog.reduce((acc, x) => acc + Number(x.cost || 0), 0);
+    const totalSpent = (state.maintenanceLog || []).reduce((acc, x) => acc + Number(x.cost || 0), 0);
     const itvDays = daysUntil(v.itvNextDate);
-    const kmDriven = v.currentKm - v.initialKm;
-    const pendingTasks = state.actionPlan.filter((a) => !a.done).length;
+    const kmDriven = Math.max(0, Number(v.currentKm) - Number(v.initialKm));
+    const pendingTasks = (state.actionPlan || []).filter((a) => !a.done).length;
+
+    const itvVal =
+      itvDays == null
+        ? "—"
+        : itvDays <= 0
+          ? `Vencida (${Math.abs(itvDays)} d)`
+          : `${itvDays} días`;
+    const itvAccent =
+      itvDays != null && itvDays <= 0
+        ? "var(--critical)"
+        : itvDays != null && itvDays < 90
+          ? "var(--warn)"
+          : "var(--ok)";
 
     const kpis = [
       {
@@ -256,71 +423,82 @@
         accent: "var(--accent)"
       },
       {
-        label: "Kilometraje Actual",
-        value: fmtKm(v.currentKm),
-        foot: `+${kmDriven.toLocaleString("es-ES")} km desde recepción (${fmtKm(v.initialKm)})`,
+        label: "Recorrido Registrado",
+        value: `+${kmDriven.toLocaleString("es-ES")} km`,
+        foot: `Desde ${fmtKm(v.initialKm)} hasta ${fmtKm(v.currentKm)}`,
         accent: "var(--info)"
       },
       {
         label: "Vencimiento ITV",
-        value: `${itvDays} días`,
-        foot: `Límite: ${fmtDate(v.itvNextDate)} · Resolver MIL 16804:007`,
-        accent: itvDays < 90 ? "var(--warn)" : "var(--ok)"
+        value: itvVal,
+        foot: `Límite: ${fmtDate(v.itvNextDate)} · Sin testigo MIL`,
+        accent: itvAccent
       },
       {
-        label: "Tareas Pendientes",
+        label: "Plan de Acción",
         value: `${pendingTasks} / ${state.actionPlan.length}`,
-        foot: "Plan de acción inmediato + mantenimiento",
+        foot: pendingTasks === 0 ? "Todo completado" : "Tareas pendientes",
         accent: pendingTasks > 0 ? "var(--warn)" : "var(--ok)"
       }
     ];
 
-    document.getElementById("kpiGrid").innerHTML = kpis.map((k) => `
+    document.getElementById("kpiGrid").innerHTML = kpis
+      .map(
+        (k) => `
       <div class="kpi-card" style="--kpi-accent:${k.accent}">
-        <div class="kpi-label">${k.label}</div>
-        <div class="kpi-value">${k.value}</div>
-        <div class="kpi-foot">${k.foot}</div>
-      </div>
-    `).join("");
+        <div class="kpi-label">${esc(k.label)}</div>
+        <div class="kpi-value">${esc(k.value)}</div>
+        <div class="kpi-foot">${esc(k.foot)}</div>
+      </div>`
+      )
+      .join("");
 
-    // Semáforo de sistemas
-    document.getElementById("systemsGrid").innerHTML = state.systemsStatus.map((sys) => `
+    // Semáforo por sistemas
+    document.getElementById("systemsGrid").innerHTML = (state.systemsStatus || [])
+      .map(
+        (sys) => `
       <div class="card system-card">
         <div class="system-top">
-          <div class="system-name">${sys.name}</div>
-          <span class="badge badge-${sys.level}">${sys.badge}</span>
+          <div class="system-name">${esc(sys.name)}</div>
+          <span class="badge badge-${esc(sys.level)}">${esc(sys.badge)}</span>
         </div>
-        <div class="system-desc">${sys.summary}</div>
-      </div>
-    `).join("");
+        <div class="system-desc">${esc(sys.summary)}</div>
+      </div>`
+      )
+      .join("");
 
-    // Plan de acción interactivo
+    // Plan de acción
     const actionWrap = document.getElementById("actionPlanList");
-    actionWrap.innerHTML = state.actionPlan.map((item, idx) => {
-      const prioClass = item.priority === "Alta" ? "critical" : item.priority === "Media" ? "warn" : "neutral";
-      return `
+    actionWrap.innerHTML = (state.actionPlan || [])
+      .map((item, idx) => {
+        const prioClass =
+          item.priority === "Alta" ? "critical" : item.priority === "Media" ? "warn" : "neutral";
+        return `
         <label class="action-item ${item.done ? "done" : ""}">
           <input type="checkbox" data-action-idx="${idx}" ${item.done ? "checked" : ""}>
-          <div style="flex:1;">
-            <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
-              <span class="action-title">${item.title}</span>
-              <span class="badge badge-${prioClass}">Prioridad ${item.priority}</span>
+          <div class="action-body">
+            <div class="badge-row">
+              <span class="action-title">${esc(item.title)}</span>
+              <span class="badge badge-${prioClass}">Prioridad ${esc(item.priority)}</span>
             </div>
-            <div class="action-detail">${item.detail}</div>
+            <div class="action-detail">${esc(item.detail)}</div>
           </div>
-        </label>
-      `;
-    }).join("");
-
-    actionWrap.querySelectorAll("input[type='checkbox']").forEach((chk) => {
-      chk.addEventListener("change", (e) => {
-        const idx = Number(e.target.dataset.actionIdx);
-        state.actionPlan[idx].done = e.target.checked;
-        saveState();
-        renderSummary();
-      });
-    });
+        </label>`;
+      })
+      .join("");
   }
+
+  // Delegación de eventos una sola vez para checklist
+  document.getElementById("actionPlanList").addEventListener("change", (e) => {
+    const chk = e.target.closest("input[data-action-idx]");
+    if (!chk) return;
+    const idx = Number(chk.dataset.actionIdx);
+    if (state.actionPlan[idx]) {
+      state.actionPlan[idx].done = chk.checked;
+      saveState();
+      renderSummary();
+    }
+  });
 
   // ==========================================================================
   // RENDER: HISTORIAL Y LÍNEA TEMPORAL
@@ -341,74 +519,83 @@
       "Teorías / Sin verificar"
     ];
 
-    const filterWrap = document.getElementById("timelineFilters");
-    filterWrap.innerHTML = categories.map((cat) => `
-      <button class="pill ${activeTlCat === cat ? "active" : ""}" data-cat="${cat}">${cat}</button>
-    `).join("");
-
-    filterWrap.querySelectorAll(".pill").forEach((p) => {
-      p.addEventListener("click", () => {
-        activeTlCat = p.dataset.cat;
-        renderTimeline();
-      });
+    renderFilterPills("timelineFilters", categories, activeTlCat, (cat) => {
+      activeTlCat = cat;
+      renderTimeline();
     });
 
-    // Orden cronológico inverso (lo más reciente arriba)
-    const sorted = [...state.timeline].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+    const sorted = sortByDateDesc(state.timeline);
     const q = tlQuery.trim().toLowerCase();
 
     const filtered = sorted.filter((ev) => {
       if (activeTlCat !== "Todos" && ev.category !== activeTlCat) return false;
       if (!q) return true;
-      const haystack = `${ev.title} ${ev.description} ${ev.source} ${ev.category} ${(ev.tags || []).join(" ")}`.toLowerCase();
+      const haystack = `${ev.title} ${ev.description} ${ev.source} ${ev.category} ${ev.status || ""} ${(ev.tags || []).join(" ")}`.toLowerCase();
       return haystack.includes(q);
     });
 
     const listEl = document.getElementById("timelineList");
     if (!filtered.length) {
-      listEl.innerHTML = `<div class="card" style="color:var(--text-muted);">No hay entradas que coincidan con ese filtro o búsqueda.</div>`;
+      listEl.innerHTML = `<div class="card empty-state">No hay entradas que coincidan con ese filtro o búsqueda.</div>`;
       return;
     }
 
-    listEl.innerHTML = filtered.map((ev) => {
-      const isUnverified = ev.verified === false;
-      const catBadge = ev.category === "Urgente / ITV" ? "critical" :
-                       ev.category === "Teorías / Sin verificar" ? "purple" :
-                       ev.category === "ITV / Documentos" ? "ok" : "info";
-      const thumbs = (ev.images || []).map((src, i) => `
-        <div class="thumb" data-ev-id="${ev.id}" data-img-idx="${i}">
-          <img src="${src}" alt="${ev.title}" loading="lazy">
-        </div>
-      `).join("");
+    listEl.innerHTML = filtered
+      .map((ev) => {
+        const isUnverified = ev.verified === false;
+        const catBadge =
+          ev.category === "Urgente / ITV"
+            ? "critical"
+            : ev.category === "Teorías / Sin verificar"
+              ? "purple"
+              : ev.category === "ITV / Documentos"
+                ? "ok"
+                : "info";
+        const imgs = (ev.images || []).filter((p) => !isDocFile(p));
+        const thumbs = imgs
+          .map(
+            (src, i) => `
+          <button type="button" class="thumb" data-ev-id="${esc(ev.id)}" data-img-idx="${i}" aria-label="Ampliar foto">
+            <img src="${esc(safeUrl(src))}" alt="${esc(ev.title)}" loading="lazy" onerror="__imgErr(this)">
+          </button>`
+          )
+          .join("");
+        const canDelete = Boolean(ev.userAdded);
 
-      return `
+        return `
         <article class="tl-card ${isUnverified ? "unverified" : ""}">
           <span class="tl-dot"></span>
-          <div class="tl-meta">
-            <strong class="mono">${fmtDate(ev.date)}</strong>
-            ${ev.km ? `<span>· ${fmtKm(ev.km)}</span>` : ""}
-            <span>· ${ev.source}</span>
-            <span class="badge badge-${catBadge}">${ev.category}</span>
-            ${isUnverified ? `<span class="badge badge-purple">${SVG.alert} Teoría / Sin verificar</span>` : `<span class="badge badge-ok">${SVG.check} Verificado</span>`}
-            ${ev.cost > 0 ? `<span class="badge badge-warn">${fmtEur(ev.cost)}</span>` : ""}
+          <div class="tl-top">
+            <div class="tl-meta">
+              <strong class="mono">${esc(fmtDate(ev.date))}</strong>
+              ${ev.km ? `<span>· ${esc(fmtKm(ev.km))}</span>` : ""}
+              <span>· ${esc(ev.source)}</span>
+              <span class="badge badge-${catBadge}">${esc(ev.category)}</span>
+              ${ev.status ? `<span class="badge badge-neutral">${esc(ev.status)}</span>` : ""}
+              ${
+                isUnverified
+                  ? `<span class="badge badge-purple">${SVG.alert} Teoría / Sin verificar</span>`
+                  : `<span class="badge badge-ok">${SVG.check} Verificado</span>`
+              }
+              ${ev.cost > 0 ? `<span class="badge badge-warn mono">${esc(fmtEur(ev.cost))}</span>` : ""}
+            </div>
+            ${
+              canDelete
+                ? `<button type="button" class="btn-danger-ghost" data-del-tl="${esc(ev.id)}" title="Eliminar entrada" aria-label="Eliminar entrada">${SVG.trash}</button>`
+                : ""
+            }
           </div>
-          <h3 class="tl-title">${ev.title}</h3>
-          <p class="tl-desc">${ev.description}</p>
-          ${ev.tags && ev.tags.length ? `<div style="display:flex;flex-wrap:wrap;gap:0.35rem;">${ev.tags.map(t => `<span class="badge badge-neutral">#${t}</span>`).join("")}</div>` : ""}
+          <h3 class="tl-title">${esc(ev.title)}</h3>
+          <p class="tl-desc">${esc(ev.description)}</p>
+          ${
+            ev.tags && ev.tags.length
+              ? `<div class="badge-row">${ev.tags.map((t) => `<span class="badge badge-neutral">#${esc(t)}</span>`).join("")}</div>`
+              : ""
+          }
           ${thumbs ? `<div class="thumb-row">${thumbs}</div>` : ""}
-        </article>
-      `;
-    }).join("");
-
-    // Lightbox en miniaturas del timeline
-    listEl.querySelectorAll(".thumb").forEach((th) => {
-      th.addEventListener("click", () => {
-        const ev = state.timeline.find((x) => x.id === th.dataset.evId);
-        if (!ev || !ev.images) return;
-        const items = ev.images.map(imgMeta);
-        openLightbox(items, Number(th.dataset.imgIdx));
-      });
-    });
+        </article>`;
+      })
+      .join("");
   }
 
   document.getElementById("timelineSearch").addEventListener("input", (e) => {
@@ -416,8 +603,27 @@
     renderTimeline();
   });
 
+  document.getElementById("timelineList").addEventListener("click", (e) => {
+    const delBtn = e.target.closest("[data-del-tl]");
+    if (delBtn) {
+      if (!confirm("¿Eliminar esta entrada del historial?")) return;
+      state.timeline = state.timeline.filter((x) => x.id !== delBtn.dataset.delTl);
+      saveState();
+      renderAll();
+      showToast("Entrada eliminada");
+      return;
+    }
+    const th = e.target.closest(".thumb[data-ev-id]");
+    if (th) {
+      const ev = state.timeline.find((x) => x.id === th.dataset.evId);
+      if (!ev || !ev.images) return;
+      const imgs = ev.images.filter((p) => !isDocFile(p));
+      openLightbox(imgs.map(imgMeta), Number(th.dataset.imgIdx));
+    }
+  });
+
   // ==========================================================================
-  // RENDER: ARCHIVO DE DOCUMENTACIÓN DESPLEGABLE (FACTURAS, ITVs, PDFs)
+  // RENDER: DOCUMENTACIÓN DESPLEGABLE, DIAGNOSIS, PIEZAS E ITV
   // ==========================================================================
   let activeDocType = "Todos";
 
@@ -426,316 +632,418 @@
     document.getElementById("countDocs").textContent = docs.length;
 
     const types = ["Todos", "Factura", "ITV", "Diagnosis", "Inspección", "Otros"];
-    const filterWrap = document.getElementById("docFilters");
-    filterWrap.innerHTML = types.map((t) => `
-      <button class="pill ${activeDocType === t ? "active" : ""}" data-doc-type="${t}">${t}</button>
-    `).join("");
-
-    filterWrap.querySelectorAll(".pill").forEach((p) => {
-      p.addEventListener("click", () => {
-        activeDocType = p.dataset.docType;
-        renderDocuments();
-      });
+    renderFilterPills("docFilters", types, activeDocType, (t) => {
+      activeDocType = t;
+      renderDocuments();
     });
 
-    const sorted = [...docs].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
-    const filtered = activeDocType === "Todos"
-      ? sorted
-      : sorted.filter((d) => d.type === activeDocType);
+    const sorted = sortByDateDesc(docs);
+    const filtered = activeDocType === "Todos" ? sorted : sorted.filter((d) => d.type === activeDocType);
 
     const listEl = document.getElementById("docAccordionList");
     if (!filtered.length) {
-      listEl.innerHTML = `<div class="card" style="color:var(--text-muted);">No hay documentos en la categoría "${activeDocType}". Pulsa "+ Añadir documento" para registrar uno nuevo.</div>`;
+      listEl.innerHTML = `<div class="card empty-state">No hay documentos en "${esc(activeDocType)}". Pulsa "Añadir documento" para registrar uno nuevo.</div>`;
       return;
     }
 
-    listEl.innerHTML = filtered.map((doc, idx) => {
-      const icon = doc.type === "Factura" ? SVG.receipt :
-                   doc.type === "ITV" ? SVG.shield :
-                   doc.type === "Diagnosis" ? SVG.activity :
-                   doc.type === "Inspección" ? SVG.search : SVG.file;
-      const typeBadge = doc.type === "Factura" ? "warn" :
-                        doc.type === "ITV" ? "ok" :
-                        doc.type === "Diagnosis" ? "critical" : "info";
-      const files = doc.files || [];
+    listEl.innerHTML = filtered
+      .map((doc, idx) => {
+        const icon =
+          doc.type === "Factura"
+            ? SVG.receipt
+            : doc.type === "ITV"
+              ? SVG.shield
+              : doc.type === "Diagnosis"
+                ? SVG.activity
+                : doc.type === "Inspección"
+                  ? SVG.search
+                  : SVG.file;
+        const typeBadge =
+          doc.type === "Factura"
+            ? "warn"
+            : doc.type === "ITV"
+              ? "ok"
+              : doc.type === "Diagnosis"
+                ? "critical"
+                : "info";
+        const files = doc.files || [];
 
-      const filesHtml = files.length ? `
-        <div class="doc-files-grid">
-          ${files.map((f, fIdx) => {
-            const isPdf = /\.pdf(\?|$)/i.test(f.path);
-            const isHtml = /\.html?(\?|$)/i.test(f.path);
-            const isDocFile = isPdf || isHtml;
-            return `
-              <div class="doc-file-card">
-                ${isDocFile ? `
-                  <a href="${f.path}" target="_blank" rel="noopener" class="doc-file-preview doc-file-pdf">
-                    ${SVG.fileLg}
-                    <span>${isPdf ? "Documento PDF" : "Informe HTML"}</span>
-                  </a>
-                ` : `
-                  <div class="doc-file-preview" data-doc-id="${doc.id}" data-file-idx="${fIdx}">
-                    <img src="${f.path}" alt="${f.label || doc.title}" loading="lazy">
-                  </div>
-                `}
-                <div class="doc-file-footer">
-                  <span style="color:#cbd5e1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${f.label || f.path}">${f.label || f.path.split("/").pop()}</span>
-                  <a href="${f.path}" target="_blank" rel="noopener" class="btn btn-sm btn-ghost" style="padding:0.2rem 0.45rem;min-height:28px;font-size:0.72rem;" title="Abrir archivo original">${SVG.external} Abrir</a>
-                </div>
-              </div>
-            `;
-          }).join("")}
-        </div>
-      ` : `<div style="font-size:0.82rem;color:var(--text-muted);margin-top:0.6rem;">Sin archivos adjuntos todavía.</div>`;
+        const filesHtml = files.length
+          ? `<div class="doc-files-grid">
+              ${files
+                .map((f, fIdx) => {
+                  const url = safeUrl(f.path);
+                  const isDoc = isDocFile(url);
+                  return `
+                  <div class="doc-file-card">
+                    ${
+                      isDoc
+                        ? `<a href="${esc(url)}" target="_blank" rel="noopener" class="doc-file-preview doc-file-pdf">
+                            ${SVG.fileLg}
+                            <span>${isPdfPath(url) ? "Documento PDF" : "Informe HTML"}</span>
+                          </a>`
+                        : `<button type="button" class="doc-file-preview" data-doc-id="${esc(doc.id)}" data-file-idx="${fIdx}" aria-label="Ampliar ${esc(f.label || doc.title)}">
+                            <img src="${esc(url)}" alt="${esc(f.label || doc.title)}" loading="lazy" onerror="__imgErr(this)">
+                          </button>`
+                    }
+                    <div class="doc-file-footer">
+                      <span class="doc-file-label" title="${esc(f.label || url)}">${esc(f.label || url.split("/").pop())}</span>
+                      <a href="${esc(url)}" target="_blank" rel="noopener" class="btn btn-xs btn-ghost" title="Abrir archivo original">${SVG.external} Abrir</a>
+                    </div>
+                  </div>`;
+                })
+                .join("")}
+            </div>`
+          : `<div class="empty-state">Sin archivos adjuntos todavía.</div>`;
 
-      return `
+        return `
         <details class="doc-accordion" ${idx === 0 ? "open" : ""}>
           <summary class="doc-summary">
             <div class="doc-summary-left">
               <span class="doc-chevron">${SVG.chevron}</span>
-              <div>
-                <div style="font-weight:700;font-size:0.94rem;display:flex;align-items:center;gap:0.45rem;">${icon}<span>${doc.title}</span></div>
-                <div style="font-size:0.79rem;color:var(--text-muted);margin-top:0.15rem;">
-                  <span class="mono">${fmtDate(doc.date)}</span>
-                  ${doc.km ? ` · ${fmtKm(doc.km)}` : ""}
-                  ${doc.issuer ? ` · ${doc.issuer}` : ""}
+              <div class="doc-summary-text">
+                <div class="doc-title-row">${icon}<span>${esc(doc.title)}</span></div>
+                <div class="card-sub">
+                  <span class="mono">${esc(fmtDate(doc.date))}</span>
+                  ${doc.km ? ` · ${esc(fmtKm(doc.km))}` : ""}
+                  ${doc.issuer ? ` · ${esc(doc.issuer)}` : ""}
                 </div>
               </div>
             </div>
-            <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
-              <span class="badge badge-${typeBadge}">${doc.type}</span>
-              ${doc.cost > 0 ? `<span class="badge badge-warn mono">${fmtEur(doc.cost)}</span>` : ""}
-              ${doc.status ? `<span class="badge badge-neutral">${doc.status}</span>` : ""}
+            <div class="badge-row">
+              <span class="badge badge-${typeBadge}">${esc(doc.type)}</span>
+              ${doc.cost > 0 ? `<span class="badge badge-warn mono">${esc(fmtEur(doc.cost))}</span>` : ""}
+              ${doc.status ? `<span class="badge badge-neutral">${esc(doc.status)}</span>` : ""}
               <span class="badge badge-info">${files.length} archivo${files.length === 1 ? "" : "s"}</span>
+              ${
+                doc.userAdded
+                  ? `<button type="button" class="btn-danger-ghost" data-del-doc="${esc(doc.id)}" title="Eliminar documento" aria-label="Eliminar documento">${SVG.trash}</button>`
+                  : ""
+              }
             </div>
           </summary>
           <div class="doc-body">
-            <p style="font-size:0.85rem;color:#cbd5e1;margin-top:0.85rem;">${doc.summary || ""}</p>
+            <p class="card-text">${esc(doc.summary || "")}</p>
             ${filesHtml}
           </div>
-        </details>
-      `;
-    }).join("");
-
-    // Lightbox al hacer clic en previsualizaciones de imagen de documentos
-    listEl.querySelectorAll(".doc-file-preview[data-doc-id]").forEach((el) => {
-      el.addEventListener("click", () => {
-        const doc = (state.documents || []).find((d) => d.id === el.dataset.docId);
-        if (!doc) return;
-        const imgFiles = (doc.files || []).filter((f) => !/\.pdf(\?|$)/i.test(f.path));
-        const clickedFile = doc.files[Number(el.dataset.fileIdx)];
-        const startIdx = Math.max(0, imgFiles.findIndex((f) => f.path === clickedFile.path));
-        openLightbox(imgFiles.map((f) => ({ src: f.path, title: doc.title, caption: f.label || "" })), startIdx);
-      });
-    });
+        </details>`;
+      })
+      .join("");
   }
 
-  // ==========================================================================
-  // RENDER: DIAGNOSIS, PIEZAS, FACTURA E ITV
-  // ==========================================================================
+  document.getElementById("docAccordionList").addEventListener("click", (e) => {
+    const delBtn = e.target.closest("[data-del-doc]");
+    if (delBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!confirm("¿Eliminar este documento?")) return;
+      state.documents = (state.documents || []).filter((d) => d.id !== delBtn.dataset.delDoc);
+      saveState();
+      renderAll();
+      showToast("Documento eliminado");
+      return;
+    }
+    const preview = e.target.closest(".doc-file-preview[data-doc-id]");
+    if (preview) {
+      const doc = (state.documents || []).find((d) => d.id === preview.dataset.docId);
+      if (!doc) return;
+      const imgFiles = (doc.files || []).filter((f) => !isDocFile(f.path));
+      const clickedFile = doc.files[Number(preview.dataset.fileIdx)];
+      const startIdx = Math.max(0, imgFiles.findIndex((f) => f.path === clickedFile.path));
+      openLightbox(
+        imgFiles.map((f) => ({ src: f.path, title: doc.title, caption: f.label || "" })),
+        startIdx
+      );
+    }
+  });
+
   function renderDiagnosis() {
     renderDocuments();
+
     // Códigos Autel
-    document.getElementById("dtcTableBody").innerHTML = state.diagnosticCodes.map((d) => `
+    document.getElementById("dtcTableBody").innerHTML = (state.diagnosticCodes || [])
+      .map(
+        (d) => `
       <tr>
         <td>
-          <div class="mono" style="font-weight:700;">${d.code}</div>
-          <div class="mono" style="font-size:0.76rem;color:var(--text-muted);">OBD: ${d.obd}</div>
+          <div class="mono" style="font-weight:700;">${esc(d.code)}</div>
+          <div class="mono card-sub">OBD: ${esc(d.obd)}</div>
         </td>
-        <td><span class="badge badge-${d.severity}">${d.status}</span></td>
+        <td><span class="badge badge-${esc(d.severity)}">${esc(d.status)}</span></td>
         <td>
-          <strong>${d.component}</strong>
-          <div style="font-size:0.78rem;color:var(--text-muted);margin-top:0.15rem;">${d.rawDetail}</div>
+          <strong>${esc(d.component)}</strong>
+          <div class="card-sub">${esc(d.rawDetail)}</div>
         </td>
-        <td style="color:#cbd5e1;">${d.explanation}</td>
-      </tr>
-    `).join("");
+        <td class="card-text">${esc(d.explanation)}</td>
+      </tr>`
+      )
+      .join("");
 
     // Referencias OEM
-    const partsBody = document.getElementById("partsTableBody");
-    partsBody.innerHTML = state.oemParts.map((p) => `
+    document.getElementById("partsTableBody").innerHTML = (state.oemParts || [])
+      .map(
+        (p) => `
       <tr>
-        <td><button class="copy-ref" data-ref="${p.ref}" title="Copiar referencia">${SVG.copy} ${p.ref}</button></td>
-        <td><strong>${p.name}</strong><div style="font-size:0.76rem;color:var(--text-muted);">${p.category}</div></td>
-        <td><span class="badge badge-${p.statusType}">${p.status}</span></td>
-        <td style="color:#cbd5e1;">${p.notes}</td>
-      </tr>
-    `).join("");
+        <td><button type="button" class="copy-ref" data-ref="${esc(p.ref)}" title="Copiar referencia">${SVG.copy} ${esc(p.ref)}</button></td>
+        <td><strong>${esc(p.name)}</strong><div class="card-sub">${esc(p.category)}</div></td>
+        <td><span class="badge badge-${esc(p.statusType)}">${esc(p.status)}</span></td>
+        <td class="card-text">${esc(p.notes)}</td>
+      </tr>`
+      )
+      .join("");
 
-    partsBody.querySelectorAll(".copy-ref").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const ref = btn.dataset.ref;
-        if (navigator.clipboard) {
-          navigator.clipboard.writeText(ref).then(() => showToast(`Referencia copiada: ${ref}`));
-        } else {
-          showToast(`Referencia: ${ref}`);
-        }
-      });
-    });
-
-    // Auditoría Factura Inyecar
+    // Auditoría Factura Inyecar (ahora muestra también entryDate)
     const inv = state.invoiceAudit;
     const invCard = document.getElementById("invoiceAuditCard");
-    invCard.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem;margin-bottom:0.75rem;">
-        <div>
-          <h3 style="font-size:1.02rem;display:flex;align-items:center;gap:0.45rem;">${SVG.receipt} Auditoría Factura ${inv.number}</h3>
-          <div style="font-size:0.8rem;color:var(--text-muted);">${inv.workshop} · ${fmtDate(inv.date)} · ${fmtKm(inv.km)}</div>
+    if (inv) {
+      invCard.innerHTML = `
+        <div class="card-head">
+          <div>
+            <h3 class="card-title-row">${SVG.receipt} Auditoría Factura ${esc(inv.number)}</h3>
+            <div class="card-sub">${esc(inv.workshop)} · Entrada ${esc(fmtDate(inv.entryDate))} · Factura ${esc(fmtDate(inv.date))} · ${esc(fmtKm(inv.km))}</div>
+          </div>
+          <span class="badge badge-warn mono">${esc(fmtEur(inv.total))}</span>
         </div>
-        <span class="badge badge-warn" style="font-size:0.88rem;">${fmtEur(inv.total)}</span>
-      </div>
-      <div style="font-size:0.83rem;color:#cbd5e1;margin-bottom:0.75rem;">
-        Base imponible: <strong>${fmtEur(inv.base)}</strong> · IVA (21%): <strong>${fmtEur(inv.iva)}</strong> · Garantía: <strong>${inv.warranty}</strong>
-      </div>
-      <ul style="padding-left:1.15rem;font-size:0.84rem;color:#cbd5e1;display:flex;flex-direction:column;gap:0.35rem;margin-bottom:0.85rem;">
-        ${inv.items.map(i => `<li><strong>${i.concept}:</strong> ${i.amount}</li>`).join("")}
-      </ul>
-      <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.28);border-radius:8px;padding:0.75rem;font-size:0.81rem;color:#fde68a;">
-        <strong>Puntos a vigilar / observaciones:</strong>
-        <ul style="padding-left:1.1rem;margin-top:0.35rem;display:flex;flex-direction:column;gap:0.25rem;">
-          ${inv.observations.map(o => `<li>${o}</li>`).join("")}
+        <p class="card-text">
+          Base imponible: <strong>${esc(fmtEur(inv.base))}</strong> · IVA (21%): <strong>${esc(fmtEur(inv.iva))}</strong> · Garantía: <strong>${esc(inv.warranty)}</strong>
+        </p>
+        <ul class="card-list">
+          ${inv.items.map((i) => `<li><strong>${esc(i.concept)}:</strong> ${esc(i.amount)}</li>`).join("")}
         </ul>
-      </div>
-      <div class="thumb-row" id="invThumbs">
-        ${inv.images.map((src, i) => `<div class="thumb" data-idx="${i}"><img src="${src}" alt="Factura Inyecar"></div>`).join("")}
-      </div>
-    `;
-    invCard.querySelectorAll("#invThumbs .thumb").forEach((t) => {
-      t.addEventListener("click", () => openLightbox(inv.images.map(imgMeta), Number(t.dataset.idx)));
-    });
-
-    // Ficha ITV
-    const itv = state.itvHistory[0];
-    const itvCard = document.getElementById("itvCard");
-    itvCard.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem;margin-bottom:0.75rem;">
-        <div>
-          <h3 style="font-size:1.02rem;display:flex;align-items:center;gap:0.45rem;">${SVG.shield} Última ITV — ${itv.station}</h3>
-          <div style="font-size:0.8rem;color:var(--text-muted);">Fecha: ${fmtDate(itv.date)} · ${fmtKm(itv.km)} · Válida hasta ${fmtDate(itv.validUntil)}</div>
+        <div class="callout-warn">
+          <strong>Puntos a vigilar / observaciones:</strong>
+          <ul>${inv.observations.map((o) => `<li>${esc(o)}</li>`).join("")}</ul>
         </div>
-        <span class="badge badge-ok">${itv.result}</span>
-      </div>
-      <div class="spec-grid" style="margin-bottom:0.85rem;">
-        <div class="spec-item"><div class="spec-label">CO Ralentí</div><div class="spec-value mono">${itv.emissions.coIdle}</div></div>
-        <div class="spec-item"><div class="spec-label">CO Acelerado</div><div class="spec-value mono">${itv.emissions.coFastIdle}</div></div>
-        <div class="spec-item"><div class="spec-label">Factor Lambda</div><div class="spec-value mono">${itv.emissions.lambda}</div></div>
-      </div>
-      <div style="font-size:0.83rem;color:#cbd5e1;margin-bottom:0.7rem;">
-        <strong>Defectos anotados:</strong> ${itv.defects.join(" · ")}
-      </div>
-      <div style="background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);border-radius:8px;padding:0.75rem;font-size:0.82rem;color:#a7f3d0;">
-        <strong style="display:inline-flex;align-items:center;gap:0.35rem;">${SVG.info} Conclusión clave:</strong> ${itv.takeaway}
-      </div>
-      <div class="thumb-row">
-        <div class="thumb" id="itvThumb"><img src="${itv.image}" alt="Informe ITV Mijas"></div>
-      </div>
-    `;
-    document.getElementById("itvThumb").addEventListener("click", () => openLightbox([imgMeta(itv.image)], 0));
+        <div class="thumb-row" id="invThumbs">
+          ${inv.images
+            .map(
+              (src, i) =>
+                `<button type="button" class="thumb" data-inv-idx="${i}" aria-label="Ver página factura ${i + 1}"><img src="${esc(safeUrl(src))}" alt="Factura Inyecar" loading="lazy" onerror="__imgErr(this)"></button>`
+            )
+            .join("")}
+        </div>`;
+    }
 
-    // Protocolo técnico de comprobaciones
+    // Ficha ITV (coge siempre la ITV más reciente por fecha)
+    const latestItv = sortByDateDesc(state.itvHistory || [])[0];
+    const itvCard = document.getElementById("itvCard");
+    if (latestItv) {
+      itvCard.innerHTML = `
+        <div class="card-head">
+          <div>
+            <h3 class="card-title-row">${SVG.shield} Última ITV — ${esc(latestItv.station)}</h3>
+            <div class="card-sub">Fecha: ${esc(fmtDate(latestItv.date))} · ${esc(fmtKm(latestItv.km))} · Válida hasta ${esc(fmtDate(latestItv.validUntil))}</div>
+          </div>
+          <span class="badge badge-ok">${esc(latestItv.result)}</span>
+        </div>
+        <div class="spec-grid-3">
+          <div class="spec-item"><div class="spec-label">CO Ralentí</div><div class="spec-value mono">${esc(latestItv.emissions.coIdle)}</div></div>
+          <div class="spec-item"><div class="spec-label">CO Acelerado</div><div class="spec-value mono">${esc(latestItv.emissions.coFastIdle)}</div></div>
+          <div class="spec-item"><div class="spec-label">Factor Lambda</div><div class="spec-value mono">${esc(latestItv.emissions.lambda)}</div></div>
+        </div>
+        <p class="card-text"><strong>Defectos anotados:</strong> ${esc(latestItv.defects.join(" · "))}</p>
+        <div class="callout-ok">
+          <strong class="badge-row">${SVG.info} Conclusión clave:</strong>
+          <div style="margin-top:0.25rem;">${esc(latestItv.takeaway)}</div>
+        </div>
+        <div class="thumb-row">
+          <button type="button" class="thumb" id="itvThumb" aria-label="Ampliar informe ITV"><img src="${esc(safeUrl(latestItv.image))}" alt="Informe ITV" loading="lazy" onerror="__imgErr(this)"></button>
+        </div>`;
+    }
+
+    // Protocolo técnico
     const protoGrid = document.getElementById("protocolGrid");
     if (protoGrid && Array.isArray(state.diagnosticProtocol)) {
-      protoGrid.innerHTML = state.diagnosticProtocol.map((block) => `
+      protoGrid.innerHTML = state.diagnosticProtocol
+        .map(
+          (block) => `
         <div class="card">
-          <h3 style="font-size:0.98rem;margin-bottom:0.65rem;">${block.title}</h3>
-          <ul style="padding-left:1.15rem;font-size:0.84rem;color:#cbd5e1;display:flex;flex-direction:column;gap:0.45rem;">
-            ${block.items.map((it) => `<li>${it}</li>`).join("")}
+          <h3 class="card-title-row" style="margin-bottom:0.65rem;">${esc(block.title)}</h3>
+          <ul class="card-list" style="margin-bottom:0;">
+            ${block.items.map((it) => `<li>${esc(it)}</li>`).join("")}
           </ul>
-        </div>
-      `).join("");
+        </div>`
+        )
+        .join("");
     }
   }
 
+  document.getElementById("partsTableBody").addEventListener("click", (e) => {
+    const btn = e.target.closest(".copy-ref");
+    if (btn) copyText(btn.dataset.ref, "Referencia copiada");
+  });
+
+  document.getElementById("invoiceAuditCard").addEventListener("click", (e) => {
+    const th = e.target.closest("[data-inv-idx]");
+    if (th && state.invoiceAudit) {
+      openLightbox(state.invoiceAudit.images.map(imgMeta), Number(th.dataset.invIdx));
+    }
+  });
+
+  document.getElementById("itvCard").addEventListener("click", (e) => {
+    const th = e.target.closest("#itvThumb");
+    const latestItv = sortByDateDesc(state.itvHistory || [])[0];
+    if (th && latestItv) openLightbox([imgMeta(latestItv.image)], 0);
+  });
+
   // ==========================================================================
-  // RENDER: MANTENIMIENTO PREVENTIVO Y LIBRO HISTÓRICO
+  // RENDER: MANTENIMIENTO PREVENTIVO (KM + FECHA/MESES) Y LIBRO HISTÓRICO
   // ==========================================================================
+  function evaluateMaintenanceItem(m, curKm) {
+    // 1. Mantenimiento puramente por fecha (ej. ITV anual)
+    if (m.byDateOnly) {
+      const dueIso = m.nextDate || addMonthsIso(m.lastDate, m.intervalMonths);
+      const dLeft = daysUntil(dueIso);
+      const totalDays = (m.intervalMonths || 12) * 30;
+      const pct = dLeft == null ? 100 : Math.min(100, Math.max(0, Math.round(((totalDays - dLeft) / totalDays) * 100)));
+      if (dLeft == null) {
+        return { badgeClass: "warn", statusText: "Sin fecha · Revisar", pct: 100, fillColor: "var(--warn)", remainingText: `Periodicidad: cada ${m.intervalMonths} meses` };
+      }
+      if (dLeft <= 0) {
+        return { badgeClass: "critical", statusText: `Vencido hace ${Math.abs(dLeft)} días`, pct: 100, fillColor: "var(--critical)", remainingText: `Último: ${fmtDate(m.lastDate)} · Venció el ${fmtDate(dueIso)}` };
+      }
+      if (dLeft <= 60) {
+        return { badgeClass: "warn", statusText: `Próximo · ${dLeft} días`, pct, fillColor: "var(--warn)", remainingText: `Último: ${fmtDate(m.lastDate)} · Vence el ${fmtDate(dueIso)}` };
+      }
+      return { badgeClass: "ok", statusText: `Vigente · ${dLeft} días`, pct, fillColor: "var(--ok)", remainingText: `Último: ${fmtDate(m.lastDate)} · Vence el ${fmtDate(dueIso)}` };
+    }
+
+    // 2. Sin registro previo
+    if (m.lastKm == null && !m.lastDate) {
+      return {
+        badgeClass: "warn",
+        statusText: "Sin registro previo",
+        pct: 100,
+        fillColor: "var(--warn)",
+        remainingText: `Intervalo: cada ${m.intervalKm.toLocaleString("es-ES")} km o ${m.intervalMonths} meses`
+      };
+    }
+
+    // 3. Combinado por km Y por meses (lo que venza antes)
+    const kmSince = m.lastKm != null ? Math.max(0, curKm - Number(m.lastKm)) : 0;
+    const kmLeft = m.intervalKm ? m.intervalKm - kmSince : Infinity;
+    const pctKm = m.intervalKm ? Math.min(100, Math.round((kmSince / m.intervalKm) * 100)) : 0;
+
+    const dueIso = m.lastDate && m.intervalMonths ? addMonthsIso(m.lastDate, m.intervalMonths) : null;
+    const dLeft = dueIso ? daysUntil(dueIso) : Infinity;
+    const totalDays = (m.intervalMonths || 12) * 30;
+    const pctDate = dueIso ? Math.min(100, Math.max(0, Math.round(((totalDays - dLeft) / totalDays) * 100))) : 0;
+
+    const pct = Math.max(pctKm, pctDate);
+    const nextKmText = m.lastKm != null && m.intervalKm ? `${(Number(m.lastKm) + m.intervalKm).toLocaleString("es-ES")} km` : "";
+    const remainingText = `Último: ${fmtDate(m.lastDate)} (${fmtKm(m.lastKm)}) · Próximo: ${nextKmText}${dueIso ? ` o ${fmtDate(dueIso)}` : ""}`;
+
+    if (kmLeft <= 0) {
+      return { badgeClass: "critical", statusText: `Vencido por ${Math.abs(kmLeft).toLocaleString("es-ES")} km`, pct: 100, fillColor: "var(--critical)", remainingText };
+    }
+    if (dLeft <= 0) {
+      return { badgeClass: "critical", statusText: `Vencido por fecha (${Math.abs(dLeft)} d)`, pct: 100, fillColor: "var(--critical)", remainingText };
+    }
+    if (pct >= 80 || dLeft <= 30) {
+      return { badgeClass: "warn", statusText: `Próximo · ${kmLeft.toLocaleString("es-ES")} km`, pct, fillColor: "var(--warn)", remainingText };
+    }
+    return { badgeClass: "ok", statusText: `Al día · faltan ${kmLeft.toLocaleString("es-ES")} km`, pct, fillColor: "var(--ok)", remainingText };
+  }
+
   function renderMaintenance() {
     const curKm = Number(state.vehicle.currentKm || 0);
     document.getElementById("inputCurrentKm").value = curKm;
 
     const grid = document.getElementById("maintenancePlanGrid");
-    grid.innerHTML = state.maintenancePlan.map((m) => {
-      let badgeClass = "warn";
-      let statusText = "Sin fecha previa · Revisar";
-      let pct = 100;
-      let fillColor = "var(--warn)";
-      let remainingText = `Intervalo: cada ${m.intervalKm.toLocaleString("es-ES")} km o ${m.intervalMonths} meses`;
-
-      if (m.lastKm != null) {
-        const kmSince = Math.max(0, curKm - Number(m.lastKm));
-        const kmLeft = m.intervalKm - kmSince;
-        pct = Math.min(100, Math.round((kmSince / m.intervalKm) * 100));
-
-        if (kmLeft <= 0) {
-          badgeClass = "critical";
-          statusText = `Vencido por ${Math.abs(kmLeft).toLocaleString("es-ES")} km`;
-          fillColor = "var(--critical)";
-        } else if (pct >= 80) {
-          badgeClass = "warn";
-          statusText = `Próximo · Faltan ${kmLeft.toLocaleString("es-ES")} km`;
-          fillColor = "var(--warn)";
-        } else {
-          badgeClass = "ok";
-          statusText = `Al día · Faltan ${kmLeft.toLocaleString("es-ES")} km`;
-          fillColor = "var(--ok)";
-        }
-        remainingText = `Último: ${fmtDate(m.lastDate)} (${fmtKm(m.lastKm)}) · Próximo a los ${(Number(m.lastKm) + m.intervalKm).toLocaleString("es-ES")} km`;
-      }
-
-      return `
+    grid.innerHTML = (state.maintenancePlan || [])
+      .map((m) => {
+        const st = evaluateMaintenanceItem(m, curKm);
+        const prioClass = m.priority === "Alta" ? "critical" : m.priority === "Media" ? "warn" : "neutral";
+        return `
         <div class="card mnt-card">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem;">
+          <div class="card-head" style="margin-bottom:0;">
             <div>
-              <div style="font-weight:700;font-size:0.96rem;">${m.name}</div>
-              <div style="font-size:0.78rem;color:var(--info);margin-top:0.15rem;">${m.recommendedSpec}</div>
+              <div class="system-name">${esc(m.name)}</div>
+              <div class="mnt-spec">${esc(m.recommendedSpec)}</div>
             </div>
-            <span class="badge badge-${badgeClass}">${statusText}</span>
+            <div class="badge-row">
+              ${m.priority ? `<span class="badge badge-${prioClass}">${esc(m.priority)}</span>` : ""}
+              <span class="badge badge-${st.badgeClass}">${esc(st.statusText)}</span>
+            </div>
           </div>
           <div class="progress-track">
-            <div class="progress-fill" style="width:${pct}%;background:${fillColor};"></div>
+            <div class="progress-fill" style="width:${st.pct}%;background:${st.fillColor};"></div>
           </div>
-          <div style="font-size:0.79rem;color:var(--text-muted);">${remainingText}</div>
-          <div style="font-size:0.81rem;color:#cbd5e1;">${m.notes}</div>
-          <div style="display:flex;justify-content:flex-end;margin-top:0.2rem;">
-            <button class="btn btn-sm" data-quick-mnt="${m.id}">${SVG.check} Registrar hecho</button>
+          <div class="card-sub">${esc(st.remainingText)}</div>
+          <div class="card-text" style="margin-bottom:0;">${esc(m.notes)}</div>
+          <div class="workshop-foot">
+            <button type="button" class="btn btn-sm" data-quick-mnt="${esc(m.id)}">${SVG.check} Registrar hecho</button>
           </div>
-        </div>
-      `;
-    }).join("");
+        </div>`;
+      })
+      .join("");
 
-    grid.querySelectorAll("[data-quick-mnt]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const mnt = state.maintenancePlan.find((x) => x.id === btn.dataset.quickMnt);
-        openEntryModal("maintenance", mnt);
-      });
-    });
-
-    // Libro histórico
-    const sortedLog = [...state.maintenanceLog].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+    // Libro histórico + desglose rápido de gastos por tipo
+    const sortedLog = sortByDateDesc(state.maintenanceLog || []);
     const totalCost = sortedLog.reduce((acc, x) => acc + Number(x.cost || 0), 0);
     document.getElementById("logTotalBadge").textContent = `Total invertido: ${fmtEur(totalCost)}`;
 
-    document.getElementById("maintenanceLogBody").innerHTML = sortedLog.map((item) => `
+    const byType = {};
+    sortedLog.forEach((item) => {
+      const k = item.type || "Otros";
+      byType[k] = (byType[k] || 0) + Number(item.cost || 0);
+    });
+    document.getElementById("spendSummary").innerHTML = Object.entries(byType)
+      .map(([k, v]) => `<div class="spend-pill"><span>${esc(k)}</span><strong>${esc(fmtEur(v))}</strong></div>`)
+      .join("");
+
+    document.getElementById("maintenanceLogBody").innerHTML = sortedLog
+      .map(
+        (item) => `
       <tr>
-        <td class="mono">${fmtDate(item.date)}</td>
-        <td class="mono">${fmtKm(item.km)}</td>
-        <td><span class="badge badge-info">${item.type}</span></td>
+        <td class="mono">${esc(fmtDate(item.date))}</td>
+        <td class="mono">${esc(fmtKm(item.km))}</td>
+        <td><span class="badge badge-info">${esc(item.type)}</span></td>
         <td>
-          <strong>${item.title}</strong>
-          ${item.notes ? `<div style="font-size:0.79rem;color:var(--text-muted);margin-top:0.15rem;">${item.notes}</div>` : ""}
+          <strong>${esc(item.title)}</strong>
+          ${item.notes ? `<div class="card-sub">${esc(item.notes)}</div>` : ""}
         </td>
-        <td>${item.workshop}</td>
-        <td class="mono" style="font-weight:700;">${fmtEur(item.cost)}</td>
-      </tr>
-    `).join("");
+        <td>${esc(item.workshop)}</td>
+        <td class="mono" style="font-weight:700;">${esc(fmtEur(item.cost))}</td>
+        <td class="col-act">
+          ${
+            item.userAdded
+              ? `<button type="button" class="btn-danger-ghost" data-del-log="${esc(item.id)}" title="Eliminar registro" aria-label="Eliminar registro">${SVG.trash}</button>`
+              : ""
+          }
+        </td>
+      </tr>`
+      )
+      .join("");
   }
+
+  document.getElementById("maintenancePlanGrid").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-quick-mnt]");
+    if (!btn) return;
+    const mnt = state.maintenancePlan.find((x) => x.id === btn.dataset.quickMnt);
+    openEntryModal("maintenance", mnt);
+  });
+
+  document.getElementById("maintenanceLogBody").addEventListener("click", (e) => {
+    const delBtn = e.target.closest("[data-del-log]");
+    if (!delBtn) return;
+    if (!confirm("¿Eliminar esta intervención del libro histórico?")) return;
+    state.maintenanceLog = state.maintenanceLog.filter((x) => x.id !== delBtn.dataset.delLog);
+    saveState();
+    renderAll();
+    showToast("Intervención eliminada");
+  });
 
   document.getElementById("btnSaveKm").addEventListener("click", () => {
     const val = Number(document.getElementById("inputCurrentKm").value);
-    if (!val || val < 0) return;
-    state.vehicle.currentKm = val;
+    if (!Number.isFinite(val) || val < state.vehicle.initialKm) {
+      showToast(`Introduce un kilometraje válido (>= ${fmtKm(state.vehicle.initialKm)})`);
+      return;
+    }
+    state.vehicle.currentKm = Math.round(val);
     saveState();
     renderAll();
-    showToast(`Kilometraje actualizado a ${fmtKm(val)}`);
+    showToast(`Kilometraje actualizado a ${fmtKm(state.vehicle.currentKm)}`);
   });
 
   // ==========================================================================
@@ -743,38 +1051,45 @@
   // ==========================================================================
   function renderWorkshops() {
     document.getElementById("countWorkshops").textContent = state.workshops.length;
-    document.getElementById("workshopsGrid").innerHTML = state.workshops.map((w) => `
-      <div class="card workshop-card ${w.recommended ? "featured" : ""}">
-        <div>
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem;">
-            <div>
-              <h3 style="font-size:1.05rem;">${w.name}</h3>
-              <div style="font-size:0.81rem;color:var(--text-muted);">${w.city} · ${w.address}</div>
+    document.getElementById("workshopsGrid").innerHTML = (state.workshops || [])
+      .map((w) => {
+        const maps = safeUrl(w.mapsUrl);
+        return `
+        <div class="card workshop-card ${w.recommended ? "featured" : ""}">
+          <div>
+            <div class="card-head">
+              <div>
+                <h3 class="card-title-row">${esc(w.name)}</h3>
+                <div class="card-sub">${esc(w.city)} · ${esc(w.address)}</div>
+              </div>
+              <div style="text-align:right;">
+                <div class="workshop-rating">${esc(w.rating)}</div>
+                ${w.reviews ? `<div class="card-sub">${esc(w.reviews)} reseñas</div>` : ""}
+              </div>
             </div>
-            <div style="text-align:right;">
-              <div class="workshop-rating">${w.rating}</div>
-              ${w.reviews ? `<div style="font-size:0.74rem;color:var(--text-muted);">${w.reviews} reseñas</div>` : ""}
+            <div class="badge-row" style="margin-bottom:0.55rem;">
+              <span class="badge ${w.recommended ? "badge-ok" : "badge-neutral"}">${esc(w.role)}</span>
+              <span class="badge badge-info">${SVG.clock} ${esc(w.hours)}</span>
             </div>
+            <div class="system-name" style="font-size:0.84rem;margin-bottom:0.3rem;">${esc(w.specialty)}</div>
+            <p class="system-desc">${esc(w.notes)}</p>
           </div>
-          <div style="margin:0.6rem 0;display:flex;flex-wrap:wrap;gap:0.4rem;">
-            <span class="badge ${w.recommended ? "badge-ok" : "badge-neutral"}">${w.role}</span>
-            <span class="badge badge-info">${SVG.clock} ${w.hours}</span>
-          </div>
-          <div style="font-size:0.84rem;font-weight:600;margin-bottom:0.3rem;">${w.specialty}</div>
-          <p style="font-size:0.83rem;color:var(--text-muted);">${w.notes}</p>
-        </div>
-        <div style="display:flex;justify-content:flex-end;">
-          <a href="${w.mapsUrl}" target="_blank" rel="noopener" class="btn btn-sm">${SVG.map} Google Maps</a>
-        </div>
-      </div>
-    `).join("");
+          ${
+            maps
+              ? `<div class="workshop-foot"><a href="${esc(maps)}" target="_blank" rel="noopener" class="btn btn-sm">${SVG.map} Google Maps</a></div>`
+              : `<div class="workshop-foot"><span class="badge badge-neutral">Dirección pendiente</span></div>`
+          }
+        </div>`;
+      })
+      .join("");
   }
 
   // ==========================================================================
-  // RENDER: GALERÍA (SEPARADA EN MI AUDI A4 vs. AVERÍAS Y DIAGNÓSTICO)
+  // RENDER: GALERÍA (MI AUDI A4 vs. AVERÍAS Y DIAGNÓSTICO)
   // ==========================================================================
   let activeGalleryGroup = "coche";
   let activeAlbum = "Todos";
+  let currentGalleryFiltered = [];
 
   function renderGallery() {
     document.getElementById("countGallery").textContent = state.gallery.length;
@@ -783,90 +1098,121 @@
 
     const modeBar = document.getElementById("galleryModeBar");
     modeBar.innerHTML = `
-      <button class="mode-chip ${activeGalleryGroup === "coche" ? "active" : ""}" data-group="coche">
-        <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>
-        Galería del Coche <span class="tab-count">${cocheCount}</span>
+      <button type="button" class="mode-chip ${activeGalleryGroup === "coche" ? "active" : ""}" data-group="coche">
+        ${SVG.car} Galería del Coche <span class="tab-count">${cocheCount}</span>
       </button>
-      <button class="mode-chip ${activeGalleryGroup === "averias" ? "active" : ""}" data-group="averias">
-        <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-        Averías y Diagnóstico <span class="tab-count">${averiasCount}</span>
+      <button type="button" class="mode-chip ${activeGalleryGroup === "averias" ? "active" : ""}" data-group="averias">
+        ${SVG.wrench} Averías y Diagnóstico <span class="tab-count">${averiasCount}</span>
       </button>
-      <button class="mode-chip ${activeGalleryGroup === "all" ? "active" : ""}" data-group="all">
+      <button type="button" class="mode-chip ${activeGalleryGroup === "all" ? "active" : ""}" data-group="all">
         Todas <span class="tab-count">${state.gallery.length}</span>
       </button>
     `;
 
-    modeBar.querySelectorAll(".mode-chip").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        activeGalleryGroup = btn.dataset.group;
-        activeAlbum = "Todos";
-        renderGallery();
-      });
-    });
-
-    const inGroup = activeGalleryGroup === "all"
-      ? state.gallery
-      : state.gallery.filter((g) => activeGalleryGroup === "coche" ? g.group === "coche" : g.group !== "coche");
+    const inGroup =
+      activeGalleryGroup === "all"
+        ? state.gallery
+        : state.gallery.filter((g) => (activeGalleryGroup === "coche" ? g.group === "coche" : g.group !== "coche"));
 
     const albums = ["Todos", ...new Set(inGroup.map((g) => g.album))];
-
-    const filterWrap = document.getElementById("galleryFilters");
-    filterWrap.innerHTML = albums.map((alb) => `
-      <button class="pill ${activeAlbum === alb ? "active" : ""}" data-album="${alb}">${alb}</button>
-    `).join("");
-
-    filterWrap.querySelectorAll(".pill").forEach((p) => {
-      p.addEventListener("click", () => {
-        activeAlbum = p.dataset.album;
-        renderGallery();
-      });
+    renderFilterPills("galleryFilters", albums, activeAlbum, (alb) => {
+      activeAlbum = alb;
+      renderGallery();
     });
 
-    const filtered = activeAlbum === "Todos"
-      ? inGroup
-      : inGroup.filter((g) => g.album === activeAlbum);
+    currentGalleryFiltered =
+      activeAlbum === "Todos" ? inGroup : inGroup.filter((g) => g.album === activeAlbum);
 
-    document.getElementById("galleryCounter").textContent = `Mostrando ${filtered.length} de ${inGroup.length} fotos`;
+    document.getElementById("galleryCounter").textContent = `Mostrando ${currentGalleryFiltered.length} de ${inGroup.length} fotos`;
 
-    const grid = document.getElementById("galleryGrid");
-    grid.innerHTML = filtered.map((g, idx) => `
-      <div class="gallery-item" data-g-idx="${idx}">
+    document.getElementById("galleryGrid").innerHTML = currentGalleryFiltered
+      .map(
+        (g, idx) => `
+      <button type="button" class="gallery-item" data-g-idx="${idx}">
         <div class="gallery-img-wrap">
-          <img src="${g.src}" alt="${g.title}" loading="lazy">
+          <img src="${esc(safeUrl(g.src))}" alt="${esc(g.title)}" loading="lazy" onerror="__imgErr(this)">
         </div>
         <div class="gallery-info">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.3rem;margin-bottom:0.25rem;">
-            <span class="badge badge-neutral" style="font-size:0.68rem;">${g.album}</span>
-            <span class="mono" style="font-size:0.7rem;color:var(--text-dim);">${fmtDate(g.date)}</span>
+          <div class="gallery-meta">
+            <span class="badge badge-neutral">${esc(g.album)}</span>
+            <span class="mono gallery-date">${esc(fmtDate(g.date))}</span>
           </div>
-          <div class="gallery-title">${g.title}</div>
-          <div class="gallery-caption">${g.caption}</div>
+          <div class="gallery-title">${esc(g.title)}</div>
+          <div class="gallery-caption">${esc(g.caption)}</div>
         </div>
-      </div>
-    `).join("");
-
-    grid.querySelectorAll(".gallery-item").forEach((el) => {
-      el.addEventListener("click", () => openLightbox(filtered, Number(el.dataset.gIdx)));
-    });
+      </button>`
+      )
+      .join("");
   }
 
+  document.getElementById("galleryModeBar").addEventListener("click", (e) => {
+    const btn = e.target.closest(".mode-chip");
+    if (!btn) return;
+    activeGalleryGroup = btn.dataset.group;
+    activeAlbum = "Todos";
+    renderGallery();
+  });
+
+  document.getElementById("galleryGrid").addEventListener("click", (e) => {
+    const el = e.target.closest(".gallery-item");
+    if (!el) return;
+    openLightbox(currentGalleryFiltered, Number(el.dataset.gIdx));
+  });
+
   // ==========================================================================
-  // MODAL: AÑADIR NUEVA ENTRADA / MANTENIMIENTO
+  // MODAL ADAPTATIVO: NUEVA ENTRADA
   // ==========================================================================
   const entryModal = document.getElementById("entryModal");
   const entryForm = document.getElementById("entryForm");
   const fMode = document.getElementById("fMode");
   const fMntPlan = document.getElementById("fMntPlan");
 
+  function syncModalFields() {
+    const mode = fMode.value;
+    const titles = {
+      maintenance: "Registrar mantenimiento / reparación",
+      document: "Añadir documento (Factura / ITV / PDF)",
+      photo: "Añadir foto a la Galería del Coche",
+      timeline: "Nueva entrada en el historial"
+    };
+    document.getElementById("modalTitleText").textContent = titles[mode] || "Nueva entrada";
+
+    document.getElementById("fgKm").classList.toggle("hidden", mode === "photo");
+    document.getElementById("fgCost").classList.toggle("hidden", mode === "photo");
+    document.getElementById("fgCategory").classList.toggle("hidden", mode !== "timeline");
+    document.getElementById("fgDocType").classList.toggle("hidden", mode !== "document");
+    document.getElementById("fgMntPlan").classList.toggle("hidden", mode !== "maintenance");
+    document.getElementById("fgSource").classList.toggle("hidden", mode === "photo");
+
+    const fImg = document.getElementById("fImagePath");
+    const lblImg = document.getElementById("lblImagePath");
+    if (mode === "photo") {
+      fImg.required = true;
+      fImg.placeholder = "Ej. img/coche/2026-12-20_lavado.jpg";
+      lblImg.textContent = "Ruta de la foto en img/coche/ (obligatorio)";
+    } else if (mode === "document") {
+      fImg.required = false;
+      fImg.placeholder = "Ej. docs/itv_2027.pdf, img/reparacion/factura.jpg";
+      lblImg.textContent = "Ruta del PDF o foto en docs/ o img/ (varias separadas por coma)";
+    } else {
+      fImg.required = false;
+      fImg.placeholder = "Ej. img/pendientes/mi_foto.jpg";
+      lblImg.textContent = "Ruta de foto adjunta en img/ (opcional)";
+    }
+  }
+
+  fMode.addEventListener("change", syncModalFields);
+
   function populateMntSelect() {
-    fMntPlan.innerHTML = `<option value="">— Ninguno (solo registro) —</option>` +
-      state.maintenancePlan.map((m) => `<option value="${m.id}">${m.name}</option>`).join("");
+    fMntPlan.innerHTML =
+      `<option value="">— Ninguno (solo registro) —</option>` +
+      state.maintenancePlan.map((m) => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join("");
   }
 
   function openEntryModal(mode = "maintenance", linkedMnt = null) {
     populateMntSelect();
     fMode.value = mode;
-    document.getElementById("fDate").value = new Date().toISOString().slice(0, 10);
+    document.getElementById("fDate").value = localTodayIso();
     document.getElementById("fKm").value = state.vehicle.currentKm;
     document.getElementById("fCost").value = "0";
     document.getElementById("fTitle").value = linkedMnt ? linkedMnt.name : "";
@@ -874,11 +1220,14 @@
     document.getElementById("fNotes").value = "";
     document.getElementById("fImagePath").value = "";
     fMntPlan.value = linkedMnt ? linkedMnt.id : "";
+    syncModalFields();
     entryModal.classList.add("open");
+    document.body.classList.add("modal-open");
   }
 
   function closeEntryModal() {
     entryModal.classList.remove("open");
+    if (!lbModal.classList.contains("open")) document.body.classList.remove("modal-open");
   }
 
   document.getElementById("btnOpenNewEntry").addEventListener("click", () => openEntryModal("timeline"));
@@ -891,14 +1240,29 @@
     if (e.target === entryModal) closeEntryModal();
   });
 
+  // Atajos de teclado globales (Escape cierra cualquier modal abierto)
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (lbModal.classList.contains("open")) closeLightbox();
+      else if (entryModal.classList.contains("open")) closeEntryModal();
+      return;
+    }
+    if (!lbModal.classList.contains("open")) return;
+    if (e.key === "ArrowLeft") document.getElementById("lbPrev").click();
+    if (e.key === "ArrowRight") document.getElementById("lbNext").click();
+  });
+
   entryForm.addEventListener("submit", (e) => {
     e.preventDefault();
     const mode = fMode.value;
-    const date = document.getElementById("fDate").value;
-    const km = Number(document.getElementById("fKm").value) || state.vehicle.currentKm;
-    const cost = Number(document.getElementById("fCost").value) || 0;
+    const date = document.getElementById("fDate").value || localTodayIso();
+    const kmRaw = Number(document.getElementById("fKm").value);
+    const km = Number.isFinite(kmRaw) && kmRaw > 0 ? Math.round(kmRaw) : state.vehicle.currentKm;
+    const costRaw = Number(document.getElementById("fCost").value);
+    const cost = Number.isFinite(costRaw) && costRaw >= 0 ? costRaw : 0;
     const category = document.getElementById("fCategory").value;
-    const mntId = fMntPlan.value;
+    const docType = document.getElementById("fDocType").value;
+    const mntId = mode === "maintenance" ? fMntPlan.value : "";
     const title = document.getElementById("fTitle").value.trim();
     const source = document.getElementById("fSource").value.trim() || "Nando";
     const notes = document.getElementById("fNotes").value.trim();
@@ -906,40 +1270,46 @@
 
     if (!title) return;
 
-    // Actualizar kilometraje si es superior al actual
-    if (km > state.vehicle.currentKm) {
+    const allPaths = imgPath
+      ? imgPath.split(",").map((s) => safeUrl(s)).filter(Boolean)
+      : [];
+    const imageOnlyPaths = allPaths.filter((p) => !isDocFile(p));
+
+    if (mode === "photo" && !imageOnlyPaths.length) {
+      showToast("Indica una ruta de imagen válida (ej. img/coche/foto.jpg)");
+      return;
+    }
+
+    if (mode !== "photo" && km > state.vehicle.currentKm) {
       state.vehicle.currentKm = km;
     }
 
-    const imgPaths = imgPath ? imgPath.split(",").map((s) => s.trim()).filter(Boolean) : [];
-    const imageOnlyPaths = imgPaths.filter((p) => !/\.pdf(\?|$)/i.test(p));
+    const uid = String(Date.now());
 
-    // Añadir a línea temporal salvo que sea solo foto estética para la galería del coche
     if (mode !== "photo") {
+      const isVerified = mode === "timeline" ? category !== "Teorías / Sin verificar" : true;
       state.timeline.push({
-        id: "tl-" + Date.now(),
+        id: "tl-" + uid,
+        userAdded: true,
         date,
         km,
         category: mode === "maintenance" ? "Mecánica" : mode === "document" ? "ITV / Documentos" : category,
-        verified: category !== "Teorías / Sin verificar",
+        verified: isVerified,
         source,
         status: mode === "maintenance" ? "Resuelto" : mode === "document" ? "Documentado" : "Registrado",
         cost,
         title,
-        description: notes || "Entrada registrada manualmente en el dossier.",
-        tags: [mode === "maintenance" ? "Mantenimiento" : mode === "document" ? "Documento" : category],
+        description: notes || "Entrada registrada manualmente en el expediente.",
+        tags: [mode === "maintenance" ? "Mantenimiento" : mode === "document" ? docType : category],
         images: imageOnlyPaths
       });
     }
 
-    // Si es documento, añadir al Archivo de Documentación desplegable
     if (mode === "document") {
       if (!Array.isArray(state.documents)) state.documents = [];
-      const docType = /itv/i.test(title) ? "ITV" :
-                      /factura|recibo/i.test(title) ? "Factura" :
-                      /diagno|autel|obd/i.test(title) ? "Diagnosis" : "Otros";
       state.documents.unshift({
-        id: "doc-" + Date.now(),
+        id: "doc-" + uid,
+        userAdded: true,
         type: docType,
         date,
         km,
@@ -948,17 +1318,17 @@
         cost,
         status: "Archivado",
         summary: notes || "Documento añadido manualmente.",
-        files: imgPaths.map((p, i) => ({ path: p, label: `Archivo ${i + 1} (${p.split("/").pop()})` }))
+        files: allPaths.map((p, i) => ({ path: p, label: `Archivo ${i + 1} (${p.split("/").pop()})` }))
       });
     }
 
-    // Si es mantenimiento, documento con coste o plan vinculado, añadir al libro de mantenimiento
     if (mode === "maintenance" || mntId || (mode === "document" && cost > 0)) {
       state.maintenanceLog.push({
-        id: "log-" + Date.now(),
+        id: "log-" + uid,
+        userAdded: true,
         date,
         km,
-        type: mode === "document" ? "Factura / Doc" : mntId ? "Mantenimiento" : "Intervención",
+        type: mode === "document" ? docType : mntId ? "Mantenimiento" : "Intervención",
         title,
         workshop: source,
         cost,
@@ -966,16 +1336,22 @@
       });
     }
 
-    // Actualizar tarjeta de mantenimiento preventivo si se vinculó
     if (mntId) {
       const targetMnt = state.maintenancePlan.find((m) => m.id === mntId);
       if (targetMnt) {
         targetMnt.lastKm = km;
         targetMnt.lastDate = date;
+        if (targetMnt.byDateOnly && targetMnt.intervalMonths) {
+          targetMnt.nextDate = addMonthsIso(date, targetMnt.intervalMonths);
+          if (targetMnt.id === "mnt-itv") {
+            state.vehicle.itvLastDate = date;
+            state.vehicle.itvLastKm = km;
+            state.vehicle.itvNextDate = targetMnt.nextDate;
+          }
+        }
       }
     }
 
-    // Si se indicaron imágenes nuevas, añadirlas a la galería en su grupo correspondiente
     imageOnlyPaths.forEach((p) => {
       if (!state.gallery.some((g) => g.src === p)) {
         const isCarPhoto = mode === "photo";
@@ -993,16 +1369,17 @@
     saveState();
     renderAll();
     closeEntryModal();
-    showToast("Entrada guardada correctamente (recuerda exportar data.js para GitHub)");
+    showToast("Entrada guardada (pulsa Exportar cuando quieras subirla a GitHub)");
   });
 
   // ==========================================================================
-  // EXPORTAR DATA.JS LISTO PARA SOBRESCRIBIR Y SUBIR A GITHUB
+  // EXPORTAR DATA.JS PARA GITHUB
   // ==========================================================================
   document.getElementById("btnExportData").addEventListener("click", () => {
-    const content = `// ============================================================================\n` +
+    const content =
+      `// ============================================================================\n` +
       `// DOSSIER VIVO — AUDI A4 B7 1.6 ALZ (2927 DKR)\n` +
-      `// Exportado el ${new Date().toISOString().slice(0, 10)}\n` +
+      `// Exportado el ${localTodayIso()}\n` +
       `// Sustituye tu archivo data.js local con este archivo para hacer git commit.\n` +
       `// ============================================================================\n\n` +
       `window.AUDI_DATA = ${JSON.stringify(state, null, 2)};\n`;
@@ -1016,13 +1393,14 @@
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    showToast("data.js exportado · Sustitúyelo en tu carpeta audiA4 para GitHub");
+    showToast("data.js exportado · Listo para tu repositorio GitHub");
   });
 
   // ==========================================================================
-  // RENDER GLOBAL
+  // RENDER GLOBAL & SERVICE WORKER
   // ==========================================================================
   function renderAll() {
+    updateLocalChangeUI();
     renderSummary();
     renderTimeline();
     renderDiagnosis();
@@ -1033,7 +1411,6 @@
 
   renderAll();
 
-  // Registro seguro de Service Worker (solo en HTTPS / localhost, nunca en file://)
   if ("serviceWorker" in navigator && window.location.protocol !== "file:") {
     window.addEventListener("load", () => {
       navigator.serviceWorker.register("./sw.js").catch((err) => {
